@@ -9,6 +9,7 @@
       version: 1,
       students: [],
       currentId: null,
+      machineId: uid().slice(1, 6),
       settings: {
         teacherPassword: meta.teacherPassword || 'cqbz2026',
         siteTitle: meta.title,
@@ -29,6 +30,7 @@
       if (data.settings[k] === undefined) data.settings[k] = d.settings[k];
     });
     if (!Array.isArray(data.students)) data.students = [];
+    if (!data.machineId) { data.machineId = uid().slice(1, 6); save(); }
   } catch (e) { data = defaults(); }
 
   function save() {
@@ -188,12 +190,19 @@
       var name = String(r[ix('姓名')] || '').trim(), klass = String(r[ix('班级')] || '').trim();
       var pid = String(r[ix('题目ID')] || '').trim();
       var score = Number(r[ix('最高分')] || 0), maxScore = Number(r[ix('满分')] || 0);
+      var parsed = Date.parse(String(r[ix('提交时间')] || ''));
+      var stamp = isNaN(parsed) ? Date.now() : parsed;
+      var tries = Number(r[ix('尝试次数')] || 1);
       if (!name || !pid) return;
       var s = findStudent(name, klass);
       if (!s) { s = { id: uid(), name: name, klass: klass, createdAt: Date.now(), submissions: {} }; data.students.push(s); added++; }
       var old = s.submissions[pid];
-      if (!old) { s.submissions[pid] = { status: String(r[ix('状态')] || 'AC'), score: score, bestScore: score, bestStatus: score >= maxScore ? 'AC' : String(r[ix('状态')] || 'WA'), maxScore: maxScore, tries: Number(r[ix('尝试次数')] || 1), lastAt: Date.now() }; updated++; }
-      else if (score > (old.bestScore || old.score || 0)) { old.bestScore = score; old.score = score; old.bestStatus = score >= maxScore ? 'AC' : old.bestStatus; updated++; }
+      if (!old) { s.submissions[pid] = { status: String(r[ix('状态')] || 'AC'), score: score, bestScore: score, bestStatus: score >= maxScore ? 'AC' : String(r[ix('状态')] || 'WA'), maxScore: maxScore, tries: tries, lastAt: stamp }; updated++; }
+      else {
+        old.tries = Math.max(old.tries || 0, tries);
+        old.lastAt = Math.max(old.lastAt || 0, stamp);
+        if (score > (old.bestScore || old.score || 0)) { old.bestScore = score; old.score = score; old.bestStatus = score >= maxScore ? 'AC' : old.bestStatus; updated++; }
+      }
     });
     if (!data.currentId && data.students.length) data.currentId = data.students[0].id;
     save();
@@ -205,6 +214,7 @@
   window.OJStore = {
     get data() { return data; },
     get settings() { return data.settings; },
+    get machineId() { return data.machineId; },
     save: save, current: current, ensureStudent: ensureStudent, switchStudent: switchStudent,
     submit: submit, progress: progress, leaderboard: leaderboard,
     exportSummaryCSV: exportSummaryCSV, exportDetailCSV: exportDetailCSV,

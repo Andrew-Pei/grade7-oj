@@ -40,6 +40,10 @@
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
   }
+  function fileStamp() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
   function toast(msg, kind) {
     var t = document.getElementById('toast');
     t.textContent = msg; t.className = 'toast show' + (kind ? ' ' + kind : '');
@@ -315,7 +319,7 @@
       return { w: w, done: done, full: full };
     });
     var body = '<div class="crumb"><a href="#/home">课程</a> / 教师端</div>' +
-      '<h1 class="page-title">教师端</h1>' +
+      '<h1 class="page-title">教师端 <span class="tag">本机</span></h1>' +
       '<div class="stat-cards"><div class="stat-card"><b>' + total + '</b><span>学生</span></div>' +
       '<div class="stat-card"><b>' + avg + '</b><span>平均分 / ' + DATA.meta.totalPoints + '</span></div>' +
       '<div class="stat-card"><b>' + rows.filter(function (r) { return r.solved > 0; }).length + '</b><span>有提交</span></div>' +
@@ -323,8 +327,8 @@
       '<section class="section"><div class="section-head"><h2>成绩报表</h2><div class="btn-row">' +
       '<button class="btn small" data-act="export-summary">导出汇总</button>' +
       '<button class="btn small" data-act="export-detail">导出明细</button>' +
-      '<button class="btn small" data-act="import-detail">导入合并</button>' +
-      '<input type="file" id="import-file" accept=".csv,text/csv" hidden></div></div>' +
+      '<button class="btn small" data-act="import-detail" title="可一次选择多个 CSV">导入合并</button>' +
+      '<input type="file" id="import-file" accept=".csv,text/csv" multiple hidden></div></div>' +
       '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th><th>通过</th><th>得分</th><th>完成度</th><th>最近提交</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
         return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.klass) + '</td><td>' + r.solved + '/' + DATA.meta.totalProblems + '</td><td><b>' + r.score + '</b></td>' +
@@ -512,7 +516,7 @@
     } else if (act === 'export-summary') {
       download('成绩汇总.csv', Store.exportSummaryCSV()); toast('已导出', 'ok');
     } else if (act === 'export-detail') {
-      download('成绩明细.csv', Store.exportDetailCSV()); toast('已导出明细', 'ok');
+      download('成绩明细-' + Store.machineId + '-' + fileStamp() + '.csv', Store.exportDetailCSV()); toast('已导出明细', 'ok');
     } else if (act === 'import-detail') {
       var fi = document.getElementById('import-file'); if (fi) fi.click();
     } else if (act === 'reset') {
@@ -525,16 +529,30 @@
   });
 
   document.addEventListener('change', function (e) {
-    if (e.target.id === 'import-file' && e.target.files && e.target.files[0]) {
-      var file = e.target.files[0], reader = new FileReader();
+    if (e.target.id !== 'import-file' || !e.target.files || !e.target.files.length) return;
+    var input = e.target, files = Array.prototype.slice.call(input.files);
+    var sum = { files: 0, added: 0, updated: 0, errors: [] };
+    function next(i) {
+      if (i >= files.length) {
+        input.value = '';
+        if (sum.errors.length) toast(sum.errors.length + ' 份未合并：' + sum.errors[0], 'warn');
+        else toast('合并 ' + sum.files + ' 份：新增 ' + sum.added + ' 人，更新 ' + sum.updated + ' 条', 'ok');
+        render();
+        return;
+      }
+      var reader = new FileReader();
       reader.onload = function (ev) {
-        var r = Store.importDetailCSV(String(ev.target.result));
-        if (r.error) toast(r.error, 'warn');
-        else { toast('合并完成：新增 ' + r.added + ' 人，更新 ' + r.updated + ' 条记录', 'ok'); render(); }
+        try {
+          var r = Store.importDetailCSV(String(ev.target.result));
+          if (r.error) sum.errors.push(files[i].name + ' ' + r.error);
+          else { sum.files++; sum.added += r.added; sum.updated += r.updated; }
+        } catch (err) { sum.errors.push(files[i].name + ' 格式错误'); }
+        next(i + 1);
       };
-      reader.readAsText(file, 'UTF-8');
-      e.target.value = '';
+      reader.onerror = function () { sum.errors.push(files[i].name + ' 读取失败'); next(i + 1); };
+      reader.readAsText(files[i], 'UTF-8');
     }
+    next(0);
   });
 
   window.addEventListener('hashchange', render);
