@@ -1,0 +1,213 @@
+/* 本地数据层：学生身份、提交记录、成绩统计、CSV 导入导出 */
+(function () {
+  'use strict';
+  var KEY = 'oj_data_v1';
+  var meta = window.OJ_DATA.meta;
+
+  function defaults() {
+    return {
+      version: 1,
+      students: [],
+      currentId: null,
+      settings: {
+        teacherPassword: meta.teacherPassword || 'cqbz2026',
+        siteTitle: meta.title,
+        school: meta.school,
+        showAnalysis: true,
+        sequentialUnlock: false,
+        showExpected: true,
+        examShowFeedback: false
+      }
+    };
+  }
+
+  var data;
+  try {
+    data = JSON.parse(localStorage.getItem(KEY)) || defaults();
+    var d = defaults();
+    Object.keys(d.settings).forEach(function (k) {
+      if (data.settings[k] === undefined) data.settings[k] = d.settings[k];
+    });
+    if (!Array.isArray(data.students)) data.students = [];
+  } catch (e) { data = defaults(); }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch (e) { console.warn('本地存储写入失败', e); }
+  }
+
+  function uid() {
+    return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function findStudent(name, klass) {
+    var n = String(name || '').trim(), k = String(klass || '').trim();
+    return data.students.find(function (s) { return s.name === n && s.klass === k; }) || null;
+  }
+
+  function ensureStudent(name, klass) {
+    var s = findStudent(name, klass);
+    if (!s) {
+      s = { id: uid(), name: String(name).trim(), klass: String(klass).trim(), createdAt: Date.now(), submissions: {} };
+      data.students.push(s);
+    }
+    data.currentId = s.id;
+    save();
+    return s;
+  }
+
+  function current() {
+    return data.students.find(function (s) { return s.id === data.currentId; }) || null;
+  }
+
+  function switchStudent(id) {
+    if (data.students.some(function (s) { return s.id === id; })) { data.currentId = id; save(); }
+    return current();
+  }
+
+  function submit(pid, result, extra) {
+    var s = current();
+    if (!s) return null;
+    var old = s.submissions[pid] || { tries: 0, score: 0, status: '' };
+    var rec = {
+      status: result.status,
+      score: result.score,
+      maxScore: result.maxScore || (window.OJ_DATA.weeks.flatMap(function (w) { return w.problems; }).find(function (p) { return p.id === pid; }) || {}).points || 0,
+      tries: (old.tries || 0) + 1,
+      lastAt: Date.now(),
+      lastCode: extra && extra.code || old.lastCode || '',
+      lastAnswer: extra && extra.answer !== undefined ? extra.answer : (old.lastAnswer || ''),
+      details: result.details || null
+    };
+    // 取历史最高分，重做错题不会掉分
+    rec.bestScore = Math.max(old.bestScore || old.score || 0, rec.score);
+    rec.bestStatus = old.bestStatus === 'AC' ? 'AC' : (rec.status === 'AC' ? 'AC' : (old.bestStatus || rec.status));
+    s.submissions[pid] = rec;
+    save();
+    return rec;
+  }
+
+  function progress(student) {
+    var weeks = window.OJ_DATA.weeks;
+    var all = weeks.flatMap(function (w) { return w.problems; });
+    var sub = student ? student.submissions : {};
+    var solved = 0, score = 0, tried = 0;
+    all.forEach(function (p) {
+      var r = sub[p.id];
+      if (r) {
+        tried++;
+        score += r.bestScore || r.score || 0;
+        if ((r.bestScore || r.score || 0) >= p.points) solved++;
+      }
+    });
+    var byWeek = weeks.map(function (w) {
+      var ps = w.problems, ws = 0, wmax = 0, wdone = 0;
+      ps.forEach(function (p) {
+        wmax += p.points;
+        var r = sub[p.id];
+        if (r) {
+          var sc = r.bestScore || r.score || 0;
+          ws += sc;
+          if (sc >= p.points) wdone++;
+        }
+      });
+      return { week: w.id, title: w.title, exam: !!w.exam, score: ws, max: wmax, done: wdone, total: ps.length };
+    });
+    return {
+      solved: solved, tried: tried, score: score,
+      max: meta.totalPoints || all.reduce(function (a, p) { return a + p.points; }, 0),
+      total: all.length, byWeek: byWeek
+    };
+  }
+
+  function leaderboard() {
+    return data.students.map(function (s) {
+      var p = progress(s);
+      return {
+        id: s.id, name: s.name, klass: s.klass,
+        solved: p.solved, score: p.score, max: p.max,
+        rate: p.tried ? Math.round(p.solved / p.tried * 100) : 0,
+        lastAt: Math.max.apply(null, [0].concat(Object.keys(s.submissions).map(function (k) { return s.submissions[k].lastAt || 0; })))
+      };
+    }).sort(function (a, b) { return b.score - a.score || b.solved - a.solved || a.name.localeCompare(b.name, 'zh'); });
+  }
+
+  /* CSV 工具 */
+  function csvCell(v) {
+    var s = String(v == null ? '' : v).replace(/"/g, '""');
+    return /[",\n\r]/.test(s) ? '"' + s + '"' : s;
+  }
+  function csvParse(text) {
+    var rows = [], row = [], cur = '', quoted = false;
+    text = String(text).replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (quoted) {
+        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else quoted = false; }
+        else cur += c;
+      } else if (c === '"') quoted = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+      else cur += c;
+    }
+    if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return String(x).trim() !== ''; }); });
+  }
+
+  function exportSummaryCSV() {
+    var head = ['姓名', '班级', '通过题数', '总题数', '得分', '满分', '正确率', '最近提交'];
+    var lines = [head.map(csvCell).join(',')];
+    leaderboard().forEach(function (r) {
+      lines.push([r.name, r.klass, r.solved, meta.totalProblems, r.score, r.max, r.rate + '%',
+        r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : ''].map(csvCell).join(','));
+    });
+    return lines.join('\n');
+  }
+
+  function exportDetailCSV() {
+    var head = ['姓名', '班级', '题目ID', '状态', '最高分', '满分', '尝试次数', '提交时间'];
+    var lines = [head.map(csvCell).join(',')];
+    data.students.forEach(function (s) {
+      Object.keys(s.submissions).forEach(function (pid) {
+        var r = s.submissions[pid];
+        lines.push([s.name, s.klass, pid, r.bestStatus || r.status, r.bestScore || r.score, r.maxScore, r.tries,
+          r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : ''].map(csvCell).join(','));
+      });
+    });
+    return lines.join('\n');
+  }
+
+  function importDetailCSV(text) {
+    var rows = csvParse(text);
+    if (rows.length < 2) return { added: 0, updated: 0, error: '文件为空或格式不对' };
+    var head = rows[0].map(function (x) { return String(x).trim(); });
+    var ix = function (n) { return head.indexOf(n); };
+    if (ix('姓名') < 0 || ix('题目ID') < 0 || ix('最高分') < 0) return { added: 0, updated: 0, error: '表头不匹配，请使用「导出明细 CSV」的格式' };
+    var added = 0, updated = 0;
+    rows.slice(1).forEach(function (r) {
+      var name = String(r[ix('姓名')] || '').trim(), klass = String(r[ix('班级')] || '').trim();
+      var pid = String(r[ix('题目ID')] || '').trim();
+      var score = Number(r[ix('最高分')] || 0), maxScore = Number(r[ix('满分')] || 0);
+      if (!name || !pid) return;
+      var s = findStudent(name, klass);
+      if (!s) { s = { id: uid(), name: name, klass: klass, createdAt: Date.now(), submissions: {} }; data.students.push(s); added++; }
+      var old = s.submissions[pid];
+      if (!old) { s.submissions[pid] = { status: String(r[ix('状态')] || 'AC'), score: score, bestScore: score, bestStatus: score >= maxScore ? 'AC' : String(r[ix('状态')] || 'WA'), maxScore: maxScore, tries: Number(r[ix('尝试次数')] || 1), lastAt: Date.now() }; updated++; }
+      else if (score > (old.bestScore || old.score || 0)) { old.bestScore = score; old.score = score; old.bestStatus = score >= maxScore ? 'AC' : old.bestStatus; updated++; }
+    });
+    if (!data.currentId && data.students.length) data.currentId = data.students[0].id;
+    save();
+    return { added: added, updated: updated, error: '' };
+  }
+
+  function resetAll() { data = defaults(); save(); }
+
+  window.OJStore = {
+    get data() { return data; },
+    get settings() { return data.settings; },
+    save: save, current: current, ensureStudent: ensureStudent, switchStudent: switchStudent,
+    submit: submit, progress: progress, leaderboard: leaderboard,
+    exportSummaryCSV: exportSummaryCSV, exportDetailCSV: exportDetailCSV,
+    importDetailCSV: importDetailCSV, resetAll: resetAll, csvParse: csvParse
+  };
+})();
