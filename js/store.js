@@ -10,6 +10,7 @@
       students: [],
       currentId: null,
       machineId: uid().slice(1, 6),
+      pending: [],
       settings: {
         teacherPassword: meta.teacherPassword || 'cqbz2026',
         siteTitle: meta.title,
@@ -30,7 +31,9 @@
       if (data.settings[k] === undefined) data.settings[k] = d.settings[k];
     });
     if (!Array.isArray(data.students)) data.students = [];
-    if (!data.machineId) { data.machineId = uid().slice(1, 6); save(); }
+    if (!Array.isArray(data.pending)) data.pending = [];
+    if (!data.machineId) { data.machineId = uid().slice(1, 6); }
+    save();
   } catch (e) { data = defaults(); }
 
   function save() {
@@ -209,6 +212,59 @@
     return { added: added, updated: updated, error: '' };
   }
 
+  /* 待上报队列：断网时先存本机，联网后自动补传 */
+  function queuePush(rec) {
+    var copy = Object.assign({}, rec);
+    copy._id = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    data.pending.push(copy);
+    if (data.pending.length > 400) data.pending.splice(0, data.pending.length - 400);
+    save();
+    return copy._id;
+  }
+  function pending() { return data.pending; }
+  function dropPending(ids) {
+    if (!ids || !ids.length) return;
+    var set = {}; ids.forEach(function (i) { set[i] = 1; });
+    data.pending = data.pending.filter(function (r) { return !set[r._id]; });
+    save();
+  }
+
+  /* 把云端流水合并进本机：同一学生同一题只保留最高分 */
+  function mergeCloudRows(rows) {
+    var best = {}, added = 0, updated = 0;
+    (rows || []).forEach(function (r) {
+      var k = String(r.student_key) + '||' + String(r.pid);
+      var sc = Number(r.score) || 0;
+      if (!best[k] || sc > Number(best[k].score || 0)) best[k] = r;
+    });
+    Object.keys(best).forEach(function (k) {
+      var r = best[k], sc = Number(r.score) || 0, mx = Number(r.max_score) || 0;
+      var at = Date.parse(r.submitted_at); if (isNaN(at)) at = Date.now();
+      var name = String(r.name || '').trim(), klass = String(r.klass || '').trim();
+      if (!name || !r.pid) return;
+      var s = findStudent(name, klass);
+      if (!s) { s = { id: uid(), name: name, klass: klass, createdAt: Date.now(), submissions: {} }; data.students.push(s); added++; }
+      var old = s.submissions[r.pid];
+      if (!old) {
+        s.submissions[r.pid] = {
+          status: String(r.status || 'AC'), score: sc, bestScore: sc,
+          bestStatus: sc >= mx ? 'AC' : String(r.status || 'WA'),
+          maxScore: mx, tries: Number(r.tries) || 1, lastAt: at
+        };
+        updated++;
+      } else if (sc > (old.bestScore || old.score || 0)) {
+        old.score = sc; old.bestScore = sc;
+        old.bestStatus = sc >= mx ? 'AC' : old.bestStatus;
+        if (mx) old.maxScore = mx;
+        old.lastAt = Math.max(old.lastAt || 0, at);
+        old.tries = Math.max(old.tries || 0, Number(r.tries) || 1);
+        updated++;
+      }
+    });
+    save();
+    return { added: added, updated: updated };
+  }
+
   function resetAll() { data = defaults(); save(); }
 
   window.OJStore = {
@@ -218,6 +274,8 @@
     save: save, current: current, ensureStudent: ensureStudent, switchStudent: switchStudent,
     submit: submit, progress: progress, leaderboard: leaderboard,
     exportSummaryCSV: exportSummaryCSV, exportDetailCSV: exportDetailCSV,
-    importDetailCSV: importDetailCSV, resetAll: resetAll, csvParse: csvParse
+    importDetailCSV: importDetailCSV, resetAll: resetAll, csvParse: csvParse,
+    queuePush: queuePush, pending: pending, dropPending: dropPending,
+    mergeCloudRows: mergeCloudRows
   };
 })();

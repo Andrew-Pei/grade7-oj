@@ -8,6 +8,23 @@
   var modal = document.getElementById('modal');
   var editorState = { code: '', problemId: '' };
   var teacherUnlocked = false;
+  var Cloud = window.OJCloud;
+  var cloudOK = false;
+  var cloudState = 'off';
+  var cloudAt = 0;
+  if (Cloud) {
+    Cloud.onChange(function (v) {
+      cloudOK = v;
+      if (v) {
+        flushPending();
+        var c = Store.current();
+        if (c) restoreMine(c.name, c.klass);
+        if (teacherUnlocked) syncClass();
+      } else if (teacherUnlocked) render();
+    });
+    cloudOK = Cloud.init();
+    if (cloudOK) cloudState = 'idle';
+  }
 
   /* ---------- 工具 ---------- */
   function esc(s) {
@@ -319,7 +336,8 @@
       return { w: w, done: done, full: full };
     });
     var body = '<div class="crumb"><a href="#/home">课程</a> / 教师端</div>' +
-      '<h1 class="page-title">教师端 <span class="tag">本机</span></h1>' +
+      '<h1 class="page-title">教师端 <span class="tag">' +
+      (cloudState === 'ok' ? '云端' : cloudState === 'syncing' ? '同步中' : '本机') + '</span></h1>' +
       '<div class="stat-cards"><div class="stat-card"><b>' + total + '</b><span>学生</span></div>' +
       '<div class="stat-card"><b>' + avg + '</b><span>平均分 / ' + DATA.meta.totalPoints + '</span></div>' +
       '<div class="stat-card"><b>' + rows.filter(function (r) { return r.solved > 0; }).length + '</b><span>有提交</span></div>' +
@@ -328,6 +346,7 @@
       '<button class="btn small" data-act="export-summary">导出汇总</button>' +
       '<button class="btn small" data-act="export-detail">导出明细</button>' +
       '<button class="btn small" data-act="import-detail" title="可一次选择多个 CSV">导入合并</button>' +
+      '<button class="btn small" data-act="cloud-refresh">刷新</button>' +
       '<input type="file" id="import-file" accept=".csv,text/csv" multiple hidden></div></div>' +
       '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th><th>通过</th><th>得分</th><th>完成度</th><th>最近提交</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
@@ -413,6 +432,50 @@
     return t ? t.value : '';
   }
 
+  /* ---------- 云端同步（不可用时完全静默） ---------- */
+  function snapshot(pid) {
+    var s = Store.current(), r = s && s.submissions[pid];
+    if (!s || !r) return null;
+    return {
+      name: s.name, klass: s.klass, pid: pid,
+      status: r.bestStatus || r.status || '',
+      score: r.bestScore || r.score || 0,
+      maxScore: r.maxScore || 0,
+      tries: r.tries || 1,
+      machineId: Store.machineId,
+      at: r.lastAt || Date.now()
+    };
+  }
+
+  function flushPending() {
+    if (!cloudOK || !Store.pending().length) return;
+    var list = Store.pending().slice();
+    Promise.all(list.map(function (rec) {
+      return Cloud.push(rec).then(function (r) { return r.ok ? rec._id : null; });
+    })).then(function (done) { Store.dropPending(done.filter(Boolean)); });
+  }
+
+  function restoreMine(name, klass) {
+    if (!cloudOK) return;
+    Cloud.pullMine(name, klass).then(function (r) {
+      if (!r.ok || !r.rows.length) return;
+      Store.mergeCloudRows(r.rows);
+      if (location.hash.indexOf('#/problem/') !== 0) render();
+    });
+  }
+
+  function syncClass() {
+    if (!cloudOK) { cloudState = 'off'; render(); return; }
+    if (cloudState === 'syncing') return;
+    cloudState = 'syncing'; render();
+    Cloud.pullAll().then(function (r) {
+      if (!r.ok) { cloudState = 'error'; render(); return; }
+      Store.mergeCloudRows(r.rows);
+      cloudState = 'ok'; cloudAt = Date.now();
+      render();
+    });
+  }
+
   /* ---------- 提交判题 ---------- */
   async function doSubmit(pid) {
     var p = problemById(pid);
@@ -445,6 +508,11 @@
       res = { status: 'RE', score: 0, maxScore: p.points, error: '判题出错：' + String(e.message || e) };
     }
     Store.submit(pid, res, { code: code, answer: answer });
+    var snap = snapshot(pid);
+    if (snap) {
+      var qid = Store.queuePush(snap);
+      if (cloudOK) Cloud.push(snap).then(function (r) { if (r.ok) Store.dropPending([qid]); });
+    }
     if (area) area.innerHTML = resultPanel(p, res);
     if (hint) hint.textContent = '';
     if (btn) btn.disabled = false;
@@ -473,10 +541,11 @@
       var fd = new FormData(f), name = String(fd.get('name') || '').trim(), klass = String(fd.get('klass') || '').trim();
       if (!name || !klass) return;
       Store.ensureStudent(name, klass); render(); toast('欢迎，' + name, 'ok');
+      restoreMine(name, klass); flushPending();
     } else if (f.id === 'teacher-login') {
       e.preventDefault();
       var pwd = new FormData(f).get('pwd');
-      if (String(pwd) === String(Store.settings.teacherPassword)) { teacherUnlocked = true; render(); }
+      if (String(pwd) === String(Store.settings.teacherPassword)) { teacherUnlocked = true; syncClass(); }
       else toast('密码不对', 'warn');
     } else if (f.id === 'settings-form') {
       e.preventDefault();
@@ -519,6 +588,8 @@
       download('成绩明细-' + Store.machineId + '-' + fileStamp() + '.csv', Store.exportDetailCSV()); toast('已导出明细', 'ok');
     } else if (act === 'import-detail') {
       var fi = document.getElementById('import-file'); if (fi) fi.click();
+    } else if (act === 'cloud-refresh') {
+      syncClass();
     } else if (act === 'reset') {
       if (confirm('清空全部成绩与身份？不可撤销。')) {
         if (confirm('确认清空？建议先导出备份。')) {
@@ -557,4 +628,7 @@
 
   window.addEventListener('hashchange', render);
   render();
+  var cur = Store.current();
+  if (cur) restoreMine(cur.name, cur.klass);
+  flushPending();
 })();
