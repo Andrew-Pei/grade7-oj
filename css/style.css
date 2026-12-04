@@ -62,9 +62,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:2px;font-family:Consol
 .identity-head{padding:28px 32px 0}
 .identity-head .logo-mark{margin-bottom:18px}
 .identity-head h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.3px}
-.identity-head p{margin:4px 0 0}
-.identity-body{padding:24px 32px 32px}
-.identity-body h2{margin:0 0 4px;font-size:16px;font-weight:600}
+.identity-body{padding:8px 32px 32px}
 .identity-body form{display:flex;flex-direction:column;gap:14px;margin-top:18px}
 label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--muted)}
 input:not([type=radio]):not([type=checkbox]):not([type=file]),textarea{border:1px solid var(--line-2);border-radius:2px;padding:9px 11px;background:var(--bg);color:var(--ink);outline:none;width:100%;transition:border-color .18s}
@@ -78,8 +76,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 /* 首页 */
 .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:36px;padding:6px 0 30px;margin-bottom:34px;border-bottom:1px solid var(--line)}
 .hero-txt{flex:1;min-width:0}
-.hero h1{margin:0 0 6px;font-size:29px;font-weight:500;letter-spacing:-.5px;line-height:1.35}
-.hero p{margin:0 0 18px;color:var(--muted);font-size:13.5px}
+.hero h1{margin:0 0 18px;font-size:29px;font-weight:500;letter-spacing:-.5px;line-height:1.35}
 .hero-actions{display:flex;gap:8px;flex-wrap:wrap}
 .hero-stats{display:flex;gap:0;flex-shrink:0}
 .hero-stats>div{border-left:1px solid var(--line);padding:0 22px;text-align:left}
@@ -132,16 +129,12 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 /* 答题页 */
 .problem-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:start}
 .problem-card,.answer-card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}
-.pc-head,.ac-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.ac-head{justify-content:space-between}
-.ac-head h2{margin:0;font-size:15px;font-weight:600}
+.pc-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .problem-card h1{margin:6px 0 12px;font-size:20px;font-weight:600}
 .pc-desc{color:var(--ink);line-height:1.8;font-size:13.5px}
-.block-label{font-size:11px;color:var(--muted);margin:18px 0 6px;letter-spacing:1px;text-transform:uppercase}
-.code-block{background:var(--code-bg);color:var(--code-ink);border-left:2px solid var(--line-2);border-radius:0;padding:14px 16px;overflow:auto;font-family:Consolas,"Cascadia Code",monospace;font-size:13px;line-height:1.75;margin:0;white-space:pre}
+.code-block{background:var(--code-bg);color:var(--code-ink);border-left:2px solid var(--line-2);border-radius:0;padding:14px 16px;overflow:auto;font-family:Consolas,"Cascadia Code",monospace;font-size:13px;line-height:1.75;margin:16px 0 0;white-space:pre}
 .hl-kw{color:#111;font-weight:600} .hl-str{color:#555} .hl-num{color:#555} .hl-com{color:#aaa;font-style:italic} .hl-pre{color:#777}
 .tips{border-top:1px solid var(--line);padding-top:10px;margin-top:18px;font-size:12px;color:var(--muted);line-height:1.75}
-.tips b{color:var(--ink)} .tips ul{margin:6px 0 0;padding-left:20px} .tips li{margin:3px 0}
 .options{display:flex;flex-direction:column;gap:8px}
 .options.two{flex-direction:row}
 .option{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:2px;padding:10px 13px;cursor:pointer;transition:border-color .18s;flex:1;font-size:13.5px}
@@ -162,7 +155,6 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .editor-wrap{border:1px solid var(--line-2);border-radius:2px;overflow:hidden}
 .editor-toolbar{display:flex;align-items:center;gap:7px;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 10px;flex-wrap:wrap}
 .editor-title{font-family:Consolas,monospace;font-size:12px;color:var(--muted);margin-right:auto}
-.editor-toolbar .muted{margin-left:10px}
 .editor{display:flex;background:var(--code-bg);min-height:300px;max-height:480px}
 .gutter{padding:14px 8px 14px 12px;color:#c2c2c2;font-family:Consolas,monospace;font-size:13px;line-height:1.7;text-align:right;white-space:pre;user-select:none;min-width:38px;border-right:1px solid var(--line);overflow:hidden;background:var(--code-bg)}
 #code-editor{flex:1;background:transparent;color:var(--code-ink);border:0;border-radius:0;padding:14px;font-family:Consolas,"Cascadia Code",monospace;font-size:13px;line-height:1.7;resize:vertical;min-height:300px;outline:none;white-space:pre;tab-size:4}
@@ -183,8 +175,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .rp-badge{font-family:Consolas,monospace;font-weight:700;border:1px solid var(--line-2);border-radius:2px;padding:1px 8px;font-size:12px}
 .result-panel.ac .rp-badge{color:var(--ok);border-color:#c9d8cf} .result-panel.bad .rp-badge{color:var(--bad);border-color:#dfc9c5}
 .rp-score{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
-.result-panel p{margin:8px 0 10px;font-size:12.5px;color:var(--muted)}
-.test-head{font-size:12px;margin-bottom:8px}
+.test-head{font-size:12px;margin-bottom:8px;margin-top:12px}
 .test-list{border-top:1px solid var(--line)}
 .test-item{display:flex;align-items:center;gap:9px;padding:7px 8px;border-bottom:1px solid var(--line);font-size:12px;cursor:pointer;flex-wrap:wrap}
 .test-item:hover{background:var(--soft)}
@@ -231,7 +222,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .login-card{max-width:380px;margin:30px auto;border:1px solid var(--line);border-radius:var(--radius);padding:26px}
 .login-card h1{margin:0 0 4px;font-size:19px;font-weight:600}
 .login-card form{display:flex;flex-direction:column;gap:14px;margin:18px 0 12px}
-.settings{border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.settings{border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 .checks{grid-column:1/-1;display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);padding-top:12px}
 .checks label{flex-direction:row;align-items:center;font-size:12.5px;color:var(--ink)}
 .checks input{accent-color:var(--ink);width:14px;height:14px}

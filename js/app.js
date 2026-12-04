@@ -65,10 +65,8 @@
   function renderIdentity() {
     var existing = Store.data.students;
     modal.innerHTML = '<div class="modal-card identity-card">' +
-      '<div class="identity-head"><div class="logo-mark">OJ</div><h1>' + esc(Store.settings.siteTitle) + '</h1>' +
-      '<p class="muted small">' + esc(Store.settings.school) + ' · ' + esc(DATA.meta.subtitle) + '</p></div>' +
+      '<div class="identity-head"><div class="logo-mark">OJ</div><h1>' + esc(Store.settings.siteTitle) + '</h1></div>' +
       '<div class="identity-body">' +
-      '<h2>登录</h2><p class="muted small">填写姓名与班级，成绩记到你名下。</p>' +
       '<form id="identity-form">' +
       '<label>姓名<input name="name" required maxlength="20" placeholder="张小明" autocomplete="off"></label>' +
       '<label>班级 / 学号<input name="klass" required maxlength="20" placeholder="初一(3)班 12号"></label>' +
@@ -92,8 +90,7 @@
       '<div class="topbar-right"><span class="score-pill" title="累计得分">' + pg.score + ' / ' + pg.max + '</span>' +
       '<button class="user-btn" data-act="identity" title="切换身份">' + esc(s.name) + ' · ' + esc(s.klass) + '</button></div>' +
       '</div></header><main class="main">' + body + '</main>' +
-      '<footer class="footer">' + esc(Store.settings.school) + ' · ' + esc(Store.settings.siteTitle) +
-      ' · ' + DATA.meta.totalProblems + ' 题 / ' + DATA.meta.totalPoints + ' 分 · 代码在本机运行</footer>';
+      '<footer class="footer">' + DATA.meta.totalProblems + ' 题 / ' + DATA.meta.totalPoints + ' 分</footer>';
   }
 
   /* ---------- 首页 ---------- */
@@ -110,15 +107,14 @@
         '<h3>' + esc(w.title) + '</h3><p class="wc-topic">' + esc(w.topic) + '</p>' +
         '<div class="wc-bar"><i style="width:' + pct + '%"></i></div>' +
         '<div class="wc-foot"><span>' + p.done + '/' + p.total + ' 题</span><span>' + p.score + '/' + p.max + ' 分</span></div>' +
-        (locked ? '<div class="wc-lock">上一周达 60% 解锁</div>' : '') + '</a>';
+        (locked ? '<div class="wc-lock">未解锁</div>' : '') + '</a>';
     }).join('');
     var body = '<section class="hero"><div class="hero-txt"><h1>16 周课程</h1>' +
-      '<p>每周一课，边学边练。</p>' +
       '<div class="hero-actions"><a class="btn primary" href="#/week/' + Math.min(16, pg.byWeek.findIndex(function (w) { return w.score < w.max; }) + 1 || 1) + '">继续学习</a>' +
       '<a class="btn ghost" href="#/progress">成绩</a></div></div>' +
       '<div class="hero-stats"><div><b>' + pg.solved + '</b><span>通过题数</span></div><div><b>' + pg.score + '</b><span>累计得分</span></div>' +
       '<div><b>' + Math.round(pg.score / pg.max * 100) + '%</b><span>学期进度</span></div></div></section>' +
-      '<section class="section"><div class="section-head"><h2>课程目录</h2><span class="muted small">按周顺序</span></div>' +
+      '<section class="section"><div class="section-head"><h2>课程目录</h2></div>' +
       '<div class="week-grid">' + cards + '</div></section>';
     return shell('home', body);
   }
@@ -126,14 +122,14 @@
   /* ---------- 周详情 ---------- */
   function renderWeek(id) {
     var w = weekById(id);
-    if (!w) return shell('home', '<div class="empty">没有找到这一周，<a href="#/home">返回首页</a></div>');
+    if (!w) return shell('home', '<div class="empty"><a href="#/home">返回</a></div>');
     var sub = Store.current().submissions;
     var rows = w.problems.map(function (p, i) {
       var r = sub[p.id], solved = isSolved(p.id);
       return '<a class="prob-row" href="#/problem/' + p.id + '">' +
         '<span class="pr-no">' + String(i + 1).padStart(2, '0') + '</span>' +
         '<span class="pr-status ' + (solved ? 'ok' : (r ? 'try' : '')) + '">' + (solved ? '✓' : (r ? '·' : '')) + '</span>' +
-        '<span class="pr-main"><b>' + esc(p.title) + '</b><small>' + esc(p.desc.length > 44 ? p.desc.slice(0, 44) + '…' : p.desc) + '</small></span>' +
+        '<span class="pr-main"><b>' + esc(p.title) + '</b></span>' +
         '<span class="tag">' + typeName(p.type) + '</span>' +
         '<span class="pr-score">' + (r ? (r.bestScore || r.score) : 0) + '/' + p.points + '</span></a>';
     }).join('');
@@ -168,12 +164,12 @@
         }).join('') + '</div>';
     }
     if (p.type === 'output') {
-      return '<label class="field-label">写出运行结果' + (String(key).indexOf('\n') >= 0 ? '（多行换行填写）' : '') + '</label>' +
+      return '<label class="field-label">输出' + (String(key).indexOf('\n') >= 0 ? '（多行）' : '') + '</label>' +
         '<textarea class="answer-input" id="answer-text" rows="3" placeholder="程序输出">' + esc(saved) + '</textarea>';
     }
     if (p.type === 'fill') {
-      return '<label class="field-label">填入 ___ 处缺少的代码</label>' +
-        '<input class="answer-input one-line" id="answer-text" value="' + esc(saved) + '" placeholder="只填空缺部分" autocomplete="off">';
+      return '<label class="field-label">填空</label>' +
+        '<input class="answer-input one-line" id="answer-text" value="' + esc(saved) + '" autocomplete="off">';
     }
     return '';
   }
@@ -184,12 +180,11 @@
     return '<div class="editor-wrap">' +
       '<div class="editor-toolbar"><span class="editor-title">main.cpp</span>' +
       '<button class="mini-btn" data-act="reset-code">模板</button>' +
-      '<button class="mini-btn" data-act="self-run">自测</button>' +
-      '<span class="muted small">Ctrl + Enter 提交</span></div>' +
+      '<button class="mini-btn" data-act="self-run">自测</button></div>' +
       '<div class="editor"><div class="gutter" id="gutter"></div>' +
       '<textarea id="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off">' + esc(code) + '</textarea></div>' +
       '<div class="self-run-box" id="self-run-box" hidden>' +
-      '<div class="srt-head"><b>自测</b><span class="muted small">不计分</span>' +
+      '<div class="srt-head"><b>自测</b>' +
       '<button class="mini-btn" data-act="close-run">收起</button></div>' +
       '<label class="field-label">输入</label><textarea id="run-input" rows="2" placeholder="3 5"></textarea>' +
       '<div class="srt-actions"><button class="btn small primary" data-act="do-run">运行</button></div>' +
@@ -199,22 +194,21 @@
 
   function renderProblem(id) {
     var p = problemById(id);
-    if (!p) return shell('home', '<div class="empty">没有找到这道题，<a href="#/home">返回首页</a></div>');
+    if (!p) return shell('home', '<div class="empty"><a href="#/home">返回</a></div>');
     var r = rec(p.id);
     var left = '<div class="crumb"><a href="#/home">课程</a> / <a href="#/week/' + p.week + '">第 ' + p.week + ' 周</a> / ' + esc(p.title) + '</div>' +
       '<div class="problem-card"><div class="pc-head"><span class="tag">' + typeName(p.type) + '</span>' +
       '<span class="tag">' + p.points + ' 分</span>' + (isSolved(p.id) ? '<span class="tag ok-tag">已通过</span>' : (r ? '<span class="tag warn-tag">' + r.tries + ' 次</span>' : '')) + '</div>' +
       '<h1>' + esc(p.title) + '</h1><div class="pc-desc">' + mdInline(p.desc) + '</div>' +
-      (p.snippet ? '<div class="block-label">' + (p.type === 'code' || p.type === 'fill' || p.type === 'output' ? '代码' : '示例') + '</div><pre class="code-block">' + hl(p.snippet) + '</pre>' : '') +
-      (p.type === 'code' ? '<div class="tips">支持 iostream、cin/cout、分支、循环、数组、函数；不支持 <code>string</code>、<code>vector</code>、<code>max()</code> / <code>min()</code>；死循环判超时。</div>' : '') +
+      (p.snippet ? '<pre class="code-block">' + hl(p.snippet) + '</pre>' : '') +
+      (p.type === 'code' ? '<div class="tips">不支持 <code>string</code> / <code>vector</code> / <code>max()</code> / <code>min()</code></div>' : '') +
       '</div>';
     var right = '<div class="answer-card">' +
-      '<div class="ac-head"><h2>' + (p.type === 'code' ? '编写程序' : '作答') + '</h2><span class="muted small">' + esc(p.id) + '</span></div>' +
       (p.type === 'code' ? editorArea(p) : '<div class="objective-area">' + answerArea(p) + '</div>') +
       '<div class="submit-row"><button class="btn primary big" data-act="submit" data-pid="' + esc(p.id) + '">提交</button>' +
       '<span class="muted small" id="judging-hint"></span></div>' +
       '<div id="result-area"></div>' +
-      (r ? '<div class="last-record">上次：' + statusName(r.bestStatus || r.status) + ' · 最高 ' + (r.bestScore || r.score) + '/' + p.points + ' 分</div>' : '') +
+      (r ? '<div class="last-record">上次 ' + statusName(r.bestStatus || r.status) + ' · ' + (r.bestScore || r.score) + '/' + p.points + '</div>' : '') +
       '</div>';
     var nav = '<div class="problem-nav">' + (function () {
       var idx = allProblems.findIndex(function (x) { return x.id === p.id; });
@@ -232,18 +226,15 @@
     var html = '<div class="result-panel ' + cls + '"><div class="rp-head">' +
       '<span class="rp-badge">' + res.status + '</span><b>' + statusName(res.status) + '</b>' +
       '<span class="rp-score">' + res.score + ' / ' + p.points + ' 分</span></div>';
-    if (res.status === 'AC') html += '<p>全部测试点通过。</p>';
-    else html += '<p>可修改后重交，成绩取最高一次。</p>';
-
     // 期中 / 期末测评：默认只给分数，不给答案和讲评，保证测评结果真实
     var hideFeedback = p.exam && !Store.settings.examShowFeedback;
     if (hideFeedback) {
-      html += '<div class="exam-notice">测评模式：仅显示分数。</div></div>';
+      html += '<div class="exam-notice">测评模式</div></div>';
       return html;
     }
 
     if (res.details && res.details.length) {
-      html += '<div class="test-head">测试点 <b>' + res.passed + '/' + res.total + '</b> 通过</div><div class="test-list">';
+      html += '<div class="test-head">测试点 <b>' + res.passed + '/' + res.total + '</b></div><div class="test-list">';
       res.details.forEach(function (d) {
         html += '<div class="test-item ' + (d.pass ? 'pass' : 'fail') + '" data-act="toggle-test" data-i="' + d.index + '">' +
           '<span class="ti-dot"></span><span>#' + d.index + '</span><span class="ti-status">' + d.status + '</span>' +
@@ -255,7 +246,7 @@
       });
       html += '</div>';
     } else if (Store.settings.showExpected && res.expected !== undefined) {
-      html += '<div class="expected-line">正确答案：<code>' + esc(String(res.expected).replace(/\n/g, ' / ')) + '</code></div>';
+      html += '<div class="expected-line">答案 <code>' + esc(String(res.expected).replace(/\n/g, ' / ')) + '</code></div>';
     }
     if (res.error) html += '<div class="err-box">' + esc(res.error) + '</div>';
     var ana = window.OJAnswers.get(p.id).analysis;
@@ -276,16 +267,16 @@
         '<div class="sr-bar"><i style="width:' + pct + '%"></i></div><span class="sr-val">' + w.score + '/' + w.max + '</span></div>';
     }).join('');
     var body = '<div class="crumb"><a href="#/home">课程</a> / 我的成绩</div>' +
-      '<h1 class="page-title">我的成绩 <span class="muted small">' + esc(s.name) + ' · ' + esc(s.klass) + '</span></h1>' +
+      '<h1 class="page-title">我的成绩</h1>' +
       '<div class="stat-cards"><div class="stat-card"><b>' + pg.score + '</b><span>累计得分 / ' + pg.max + '</span></div>' +
       '<div class="stat-card"><b>' + pg.solved + '</b><span>通过题目 / ' + pg.total + '</span></div>' +
       '<div class="stat-card"><b>' + Math.round(pg.score / pg.max * 100) + '%</b><span>学期完成度</span></div>' +
       '<div class="stat-card"><b>' + pg.tried + '</b><span>已尝试题目</span></div></div>' +
-      '<section class="section"><div class="section-head"><h2>每周得分</h2><span class="muted small">点击返回该周</span></div><div class="stat-list">' + bars + '</div></section>' +
-      '<section class="section"><div class="section-head"><h2>还没拿满分的题</h2><span class="muted">' + wrong.length + ' 题</span></div>' +
+      '<section class="section"><div class="section-head"><h2>每周得分</h2></div><div class="stat-list">' + bars + '</div></section>' +
+      '<section class="section"><div class="section-head"><h2>未满分</h2><span class="muted">' + wrong.length + ' 题</span></div>' +
       (wrong.length ? '<div class="prob-list">' + wrong.map(function (p) {
         return '<a class="prob-row" href="#/problem/' + p.id + '"><span class="pr-status try">·</span><span class="pr-main"><b>' + esc(p.title) + '</b><small>第 ' + p.week + ' 周 · ' + typeName(p.type) + '</small></span><span class="pr-score">' + scoreOf(p.id) + '/' + p.points + '</span></a>';
-      }).join('') + '</div>' : '<div class="empty">暂无未满分的题</div>') + '</section>';
+      }).join('') + '</div>' : '<div class="empty">暂无</div>') + '</section>';
     return shell('progress', body);
   }
 
@@ -293,9 +284,8 @@
   function renderBoard() {
     var rows = Store.leaderboard();
     var body = '<div class="crumb"><a href="#/home">课程</a> / 排行榜</div>' +
-      '<h1 class="page-title">班级排行榜</h1>' +
-      '<p class="muted small">按累计得分排序，仅记录这台电脑；多台电脑请在教师端合并明细。</p>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>名次</th><th>姓名</th><th>班级</th><th>通过题数</th><th>得分</th><th>最近提交</th></tr></thead><tbody>' +
+      '<h1 class="page-title">排行榜</h1>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>名次</th><th>姓名</th><th>班级</th><th>通过</th><th>得分</th><th>最近</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r, i) {
         return '<tr><td class="rank">' + (i + 1) + '</td><td><b>' + esc(r.name) + '</b>' + (r.id === Store.data.currentId ? '<span class="tag">我</span>' : '') + '</td>' +
           '<td>' + esc(r.klass) + '</td><td>' + r.solved + '</td><td><b>' + r.score + '</b></td><td class="muted small">' + (r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : '—') + '</td></tr>';
@@ -308,10 +298,9 @@
   function renderTeacher() {
     if (!teacherUnlocked) {
       return shell('teacher', '<div class="crumb"><a href="#/home">课程</a> / 教师端</div>' +
-        '<div class="login-card"><h1>教师端</h1><p class="muted small">成绩报表与课程设置。</p>' +
+        '<div class="login-card"><h1>教师端</h1>' +
         '<form id="teacher-login"><label>密码<input type="password" name="pwd" required autocomplete="off" placeholder="默认 cqbz2026"></label>' +
-        '<button class="btn primary big" type="submit">进入</button></form>' +
-        '<p class="muted small">密码保存在本机，可进入后修改。</p></div>');
+        '<button class="btn primary big" type="submit">进入</button></form></div>');
     }
     var rows = Store.leaderboard();
     var total = rows.length;
@@ -326,11 +315,11 @@
       return { w: w, done: done, full: full };
     });
     var body = '<div class="crumb"><a href="#/home">课程</a> / 教师端</div>' +
-      '<h1 class="page-title">教师工作台</h1>' +
-      '<div class="stat-cards"><div class="stat-card"><b>' + total + '</b><span>已登记学生</span></div>' +
-      '<div class="stat-card"><b>' + avg + '</b><span>平均得分 / ' + DATA.meta.totalPoints + '</span></div>' +
-      '<div class="stat-card"><b>' + rows.filter(function (r) { return r.solved > 0; }).length + '</b><span>有提交记录</span></div>' +
-      '<div class="stat-card"><b>' + DATA.meta.totalProblems + '</b><span>题库总题数</span></div></div>' +
+      '<h1 class="page-title">教师端</h1>' +
+      '<div class="stat-cards"><div class="stat-card"><b>' + total + '</b><span>学生</span></div>' +
+      '<div class="stat-card"><b>' + avg + '</b><span>平均分 / ' + DATA.meta.totalPoints + '</span></div>' +
+      '<div class="stat-card"><b>' + rows.filter(function (r) { return r.solved > 0; }).length + '</b><span>有提交</span></div>' +
+      '<div class="stat-card"><b>' + DATA.meta.totalProblems + '</b><span>题目</span></div></div>' +
       '<section class="section"><div class="section-head"><h2>成绩报表</h2><div class="btn-row">' +
       '<button class="btn small" data-act="export-summary">导出汇总</button>' +
       '<button class="btn small" data-act="export-detail">导出明细</button>' +
@@ -341,8 +330,8 @@
         return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.klass) + '</td><td>' + r.solved + '/' + DATA.meta.totalProblems + '</td><td><b>' + r.score + '</b></td>' +
           '<td><div class="mini-bar"><i style="width:' + Math.round(r.score / r.max * 100) + '%"></i></div></td>' +
           '<td class="muted small">' + (r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : '—') + '</td></tr>';
-      }).join('') : '<tr><td colspan="6" class="empty">还没有学生数据</td></tr>') + '</tbody></table></div></section>' +
-      '<section class="section"><div class="section-head"><h2>各周完成情况</h2><span class="muted small">做过 / 全对人数</span></div>' +
+      }).join('') : '<tr><td colspan="6" class="empty">暂无数据</td></tr>') + '</tbody></table></div></section>' +
+      '<section class="section"><div class="section-head"><h2>各周完成情况</h2><span class="muted small">做过 / 全对</span></div>' +
       '<div class="stat-list">' + weekStat.map(function (x) {
         return '<div class="stat-row"><span class="sr-name">W' + String(x.w.id).padStart(2, '0') + ' ' + esc(x.w.title) + (x.w.exam ? ' <span class="tag exam-tag">测评</span>' : '') + '</span>' +
           '<div class="sr-bar"><i style="width:' + (total ? Math.round(x.done / total * 100) : 0) + '%"></i></div>' +
@@ -350,14 +339,13 @@
       }).join('') + '</div></section>' +
       '<section class="section"><div class="section-head"><h2>课程设置</h2></div>' +
       '<form id="settings-form" class="settings"><label>网站名称<input name="siteTitle" value="' + esc(Store.settings.siteTitle) + '"></label>' +
-      '<label>学校 / 单位<input name="school" value="' + esc(Store.settings.school) + '"></label>' +
       '<label>教师密码<input name="teacherPassword" value="' + esc(Store.settings.teacherPassword) + '"></label>' +
-      '<div class="checks"><label><input type="checkbox" name="showAnalysis" ' + (Store.settings.showAnalysis ? 'checked' : '') + '> 提交后显示讲评</label>' +
-      '<label><input type="checkbox" name="showExpected" ' + (Store.settings.showExpected ? 'checked' : '') + '> 编程题显示期望输出</label>' +
-      '<label><input type="checkbox" name="sequentialUnlock" ' + (Store.settings.sequentialUnlock ? 'checked' : '') + '> 按周顺序解锁（上一周达 60% 才开放下一周）</label>' +
-      '<label><input type="checkbox" name="examShowFeedback" ' + (Store.settings.examShowFeedback ? 'checked' : '') + '> 期中 / 期末测评显示详细反馈（默认关闭，只给分数）</label></div>' +
-      '<button class="btn primary" type="submit">保存设置</button></form>' +
-      '<div class="danger-zone"><div><b>清空本机成绩</b><p class="muted small">清空前请先导出报表。</p></div>' +
+      '<div class="checks"><label><input type="checkbox" name="showAnalysis" ' + (Store.settings.showAnalysis ? 'checked' : '') + '> 显示讲评</label>' +
+      '<label><input type="checkbox" name="showExpected" ' + (Store.settings.showExpected ? 'checked' : '') + '> 显示期望输出</label>' +
+      '<label><input type="checkbox" name="sequentialUnlock" ' + (Store.settings.sequentialUnlock ? 'checked' : '') + '> 按周顺序解锁</label>' +
+      '<label><input type="checkbox" name="examShowFeedback" ' + (Store.settings.examShowFeedback ? 'checked' : '') + '> 测评显示详细反馈</label></div>' +
+      '<button class="btn primary" type="submit">保存</button></form>' +
+      '<div class="danger-zone"><div><b>清空本机成绩</b></div>' +
       '<button class="btn danger" data-act="reset">清空</button></div></section>';
     return shell('teacher', body);
   }
@@ -511,7 +499,7 @@
     else if (act === 'reset-code') {
       var p = problemById(route().arg), ta = document.getElementById('code-editor');
       if (p && ta) {
-        if (confirm('把代码恢复成题目给的模板？当前写的内容会丢失。')) {
+        if (confirm('恢复模板？当前代码会丢失。')) {
           ta.value = p.starter || ''; editorState.code = ta.value;
           ta.dispatchEvent(new Event('input'));
         }
@@ -528,8 +516,8 @@
     } else if (act === 'import-detail') {
       var fi = document.getElementById('import-file'); if (fi) fi.click();
     } else if (act === 'reset') {
-      if (confirm('确定清空这台电脑上的全部学生成绩和身份记录？此操作不可撤销。')) {
-        if (confirm('再确认一次：建议先导出明细 CSV 备份。真的要清空吗？')) {
+      if (confirm('清空全部成绩与身份？不可撤销。')) {
+        if (confirm('确认清空？建议先导出备份。')) {
           Store.resetAll(); teacherUnlocked = false; render(); toast('已清空本机数据', 'ok');
         }
       }

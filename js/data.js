@@ -2,7 +2,6 @@
 window.OJ_DATA = {
   "meta": {
     "title": "初一信息科技 OJ",
-    "subtitle": "16 周 · C++ 编程入门 · 课堂练习与阶段测评",
     "school": "重庆八中",
     "teacherPassword": "cqbz2026",
     "version": 1,
@@ -470,7 +469,7 @@ window.OJ_DATA = {
     {
       "id": 8,
       "title": "期中测评",
-      "topic": "第 1–7 周综合（建议 40 分钟随堂完成）",
+      "topic": "第 1–7 周综合",
       "exam": true,
       "knowledge": [
         "变量、表达式、分支、循环四大结构",
@@ -1051,7 +1050,7 @@ window.OJ_DATA = {
     {
       "id": 16,
       "title": "期末测评",
-      "topic": "第 1–15 周综合（建议 40 分钟随堂完成）",
+      "topic": "第 1–15 周综合",
       "exam": true,
       "knowledge": [
         "变量、表达式、分支、循环、数组、函数、递归",
