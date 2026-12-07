@@ -553,13 +553,7 @@
       }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doSubmit(p.id); }
     });
-    // 选中单选项高亮
-    document.querySelectorAll('.option input').forEach(function (i) {
-      i.addEventListener('change', function () {
-        document.querySelectorAll('.option').forEach(function (o) { o.classList.remove('selected'); });
-        i.closest('.option').classList.add('selected');
-      });
-    });
+    // 选中单选项高亮由全局 change 委托处理，避免旧选中态残留
   }
 
   function getAnswer(p) {
@@ -791,6 +785,11 @@
   });
 
   document.addEventListener('change', function (e) {
+    if (e.target && e.target.name === 'answer' && e.target.type === 'radio') {
+      document.querySelectorAll('.option').forEach(function (o) { o.classList.remove('selected'); });
+      var opt = e.target.closest('.option'); if (opt) opt.classList.add('selected');
+      return;
+    }
     if (e.target.id === 'teacher-class') {
       if (!teacherUnlocked) return;
       teacherClassFilter = e.target.value || '';
