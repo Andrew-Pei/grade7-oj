@@ -31,6 +31,14 @@
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  function hashPwd(s) {
+    var h = 5381; s = String(s);
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return h.toString(16).padStart(8, '0');
+  }
+  function pwdMatch(input, stored) {
+    return hashPwd(input) === String(stored) || String(input) === String(stored);
+  }
   function hl(code) {
     var re = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\/\/[^\n]*|#[a-z]+|\b(?:int|double|char|bool|void|if|else|for|while|do|return|include|using|namespace|std|break|continue|true|false)\b|\b\d+(?:\.\d+)?\b)/g;
     var out = '', last = 0, m;
@@ -352,7 +360,7 @@
     if (!teacherUnlocked) {
       return shell('teacher', '<div class="crumb"><a href="#/home">课程</a> / 教师端</div>' +
         '<div class="login-card"><h1>教师端</h1>' +
-        '<form id="teacher-login"><label>密码<input type="password" name="pwd" required autocomplete="off" placeholder="默认 cqbz2026"></label>' +
+        '<form id="teacher-login"><label>密码<input type="password" name="pwd" required autocomplete="off" placeholder="请输入教师密码"></label>' +
         '<button class="btn primary big" type="submit">进入</button></form></div>');
     }
     var rows = Store.leaderboard();
@@ -394,7 +402,7 @@
       }).join('') + '</div></section>' +
       '<section class="section"><div class="section-head"><h2>课程设置</h2></div>' +
       '<form id="settings-form" class="settings"><label>网站名称<input name="siteTitle" value="' + esc(Store.settings.siteTitle) + '"></label>' +
-      '<label>教师密码<input name="teacherPassword" value="' + esc(Store.settings.teacherPassword) + '"></label>' +
+      '<label>修改密码<input type="password" name="teacherPassword" placeholder="留空则不修改" autocomplete="new-password"></label>' +
       '<div class="checks"><label><input type="checkbox" name="showAnalysis" ' + (Store.settings.showAnalysis ? 'checked' : '') + '> 显示讲评</label>' +
       '<label><input type="checkbox" name="showExpected" ' + (Store.settings.showExpected ? 'checked' : '') + '> 显示期望输出</label>' +
       '<label><input type="checkbox" name="sequentialUnlock" ' + (Store.settings.sequentialUnlock ? 'checked' : '') + '> 按周顺序解锁</label>' +
@@ -577,14 +585,19 @@
     } else if (f.id === 'teacher-login') {
       e.preventDefault();
       var pwd = new FormData(f).get('pwd');
-      if (String(pwd) === String(Store.settings.teacherPassword)) { teacherUnlocked = true; syncClass(); }
-      else toast('密码不对', 'warn');
+      if (pwdMatch(pwd, Store.settings.teacherPassword)) {
+        if (!/^[0-9a-f]{8}$/.test(String(Store.settings.teacherPassword))) {
+          Store.settings.teacherPassword = hashPwd(pwd); Store.save();
+        }
+        teacherUnlocked = true; syncClass();
+      } else toast('密码不对', 'warn');
     } else if (f.id === 'settings-form') {
       e.preventDefault();
       var d = new FormData(f);
       Store.settings.siteTitle = String(d.get('siteTitle') || Store.settings.siteTitle);
       Store.settings.school = String(d.get('school') || Store.settings.school);
-      Store.settings.teacherPassword = String(d.get('teacherPassword') || Store.settings.teacherPassword);
+      var newPwd = String(d.get('teacherPassword') || '');
+      if (newPwd) Store.settings.teacherPassword = hashPwd(newPwd);
       Store.settings.showAnalysis = !!d.get('showAnalysis');
       Store.settings.showExpected = !!d.get('showExpected');
       Store.settings.sequentialUnlock = !!d.get('sequentialUnlock');

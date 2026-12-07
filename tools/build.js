@@ -88,6 +88,14 @@ publicBank.weeks.forEach(w => w.problems.forEach(p => {
 const totalPoints = problems.reduce((s, p) => s + p.points, 0);
 publicBank.meta.totalProblems = problems.length;
 publicBank.meta.totalPoints = totalPoints;
+// 教师密码只以哈希形式进入公开数据文件，避免明文泄露（前端校验，非高安全）
+function hashPwd(s) {
+  let h = 5381;
+  s = String(s);
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return h.toString(16).padStart(8, '0');
+}
+publicBank.meta.teacherPassword = hashPwd(publicBank.meta.teacherPassword || 'cqbz2026');
 fs.writeFileSync(
   path.join(ROOT, 'js', 'data.js'),
   '/* 由 tools/build.js 自动生成，请勿直接编辑；改题请改 tools/bank.source.js 后重新构建 */\n' +

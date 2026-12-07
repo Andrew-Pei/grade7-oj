@@ -12,7 +12,7 @@
       machineId: uid().slice(1, 6),
       pending: [],
       settings: {
-        teacherPassword: meta.teacherPassword || 'cqbz2026',
+        teacherPassword: meta.teacherPassword || 'c0f2e71f',
         siteTitle: meta.title,
         school: meta.school,
         showAnalysis: true,
