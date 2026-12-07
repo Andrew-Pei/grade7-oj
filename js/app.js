@@ -8,7 +8,9 @@
   var modal = document.getElementById('modal');
   var editorState = { code: '', problemId: '' };
   var teacherUnlocked = false;
+  var teacherMode = false;          // 教师账号登录：无学生身份，只进教师端
   var switchClassFilter = '';
+  var TEACHER_LOGIN = { name: 'admin', c: 0, k: 0 };
   var Cloud = window.OJCloud;
   var cloudOK = false;
   var cloudState = 'off';
@@ -28,6 +30,9 @@
   }
 
   /* ---------- 工具 ---------- */
+  function isTeacherAccount(name, cNo, no) {
+    return name === TEACHER_LOGIN.name && cNo === TEACHER_LOGIN.c && no === TEACHER_LOGIN.k;
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
@@ -158,17 +163,22 @@
   /* ---------- 布局 ---------- */
   function shell(active, body) {
     var s = Store.current(), pg = Store.progress(s);
-    var nav = [['home', '课程'], ['progress', '成绩'], ['board', '排行'], ['teacher', '教师']];
+    var who = s ? esc(s.name) + ' · ' + esc(s.klass) : '教师';
+    var nav = teacherMode ? [['teacher', '教师']]
+      : [['home', '课程'], ['progress', '成绩'], ['board', '排行'], ['teacher', '教师']];
+    var right = (s ? '<span class="score-pill" title="累计得分">' + pg.score + ' / ' + pg.max + '</span>' : '') +
+      (teacherUnlocked
+        ? '<button class="user-btn" data-act="identity" title="切换身份">' + who + '</button>'
+        : '<span class="user-btn user-static">' + who + '</span>') +
+      (teacherMode || !teacherUnlocked
+        ? '<button class="exit-btn" data-act="' + (teacherMode ? 'teacher-logout' : 'logout') + '" title="退出">退出</button>'
+        : '');
     return '<header class="topbar"><div class="topbar-inner">' +
       '<a class="brand" href="#/home"><span class="logo-mark small">OJ</span><span class="brand-txt">' + esc(Store.settings.siteTitle) + '</span></a>' +
       '<nav class="nav">' + nav.map(function (n) {
         return '<a href="#/' + n[0] + '" class="' + (active === n[0] ? 'active' : '') + '">' + n[1] + '</a>';
       }).join('') + '</nav>' +
-      '<div class="topbar-right"><span class="score-pill" title="累计得分">' + pg.score + ' / ' + pg.max + '</span>' +
-      (teacherUnlocked
-        ? '<button class="user-btn" data-act="identity" title="切换身份">' + esc(s.name) + ' · ' + esc(s.klass) + '</button>'
-        : '<span class="user-btn user-static">' + esc(s.name) + ' · ' + esc(s.klass) + '</span>' +
-          '<button class="exit-btn" data-act="logout" title="退出登录">退出</button>') + '</div>' +
+      '<div class="topbar-right">' + right + '</div>' +
       '</div></header><main class="main">' + body + '</main>' +
       '<footer class="footer">' + DATA.meta.totalProblems + ' 题 / ' + DATA.meta.totalPoints + ' 分</footer>';
   }
@@ -460,9 +470,11 @@
 
   /* ---------- 渲染入口 ---------- */
   function render() {
-    if (!Store.current()) { renderIdentity(); return; }
+    if (!Store.current() && !teacherMode) { renderIdentity(); return; }
     closeModal();
-    var r = route(), html = '';
+    var r = route();
+    if (teacherMode) r = { page: 'teacher', arg: '' };
+    var html = '';
     if (r.page === 'week') html = renderWeek(r.arg);
     else if (r.page === 'problem') html = renderProblem(r.arg);
     else if (r.page === 'progress') html = renderProgress();
@@ -628,12 +640,22 @@
       var klass, no;
       var cNo = parseInt(fd.get('klassNo'), 10);
       no = parseInt(fd.get('no'), 10);
+      if (isNaN(cNo) || isNaN(no)) return;
+      // 教师账号：不写入学生名单，仍须通过教师端密码校验
+      if (isTeacherAccount(name, cNo, no)) {
+        teacherMode = true; teacherUnlocked = false;
+        Store.data.currentId = null; Store.save();
+        go('teacher'); render();
+        return;
+      }
+      if (name === TEACHER_LOGIN.name) { toast('请使用本人姓名登录', 'warn'); return; }
       if (!cNo) return;
       if (rosterClasses.indexOf(cNo) !== -1) {
         // 名单已导入的班级：姓名 + 学号 必须匹配名单
         if (!rosterFind(name, cNo, no)) { toast('名单中查无此人，请核对姓名、班级、学号', 'warn'); return; }
       }
       klass = '初一(' + cNo + ')班 ' + no + '号';
+      teacherMode = false;
       Store.ensureStudent(name, klass, no); render(); toast('欢迎，' + name, 'ok');
       restoreMine(name, klass); flushPending();
     } else if (f.id === 'teacher-login') {
@@ -664,13 +686,21 @@
     var t = e.target.closest('[data-act]');
     if (!t) return;
     var act = t.dataset.act;
-    if (act === 'identity') { if (!teacherUnlocked) return; Store.data.currentId = null; Store.save(); render(); }
+    if (act === 'identity') {
+      if (!teacherUnlocked) return;
+      Store.data.currentId = null; Store.save();
+      if (teacherMode) renderIdentity(); else render();
+    }
     else if (act === 'logout') {
       if (confirm('退出登录？本机成绩会保留，下次用相同姓名班级进入即可继续。')) {
-        Store.data.currentId = null; Store.save(); render();
+        teacherMode = false; Store.data.currentId = null; Store.save(); render();
       }
     }
-    else if (act === 'switch') { if (!teacherUnlocked) return; Store.switchStudent(t.dataset.id); render(); }
+    else if (act === 'teacher-logout') {
+      teacherMode = false; teacherUnlocked = false;
+      Store.data.currentId = null; Store.save(); go('home'); render();
+    }
+    else if (act === 'switch') { if (!teacherUnlocked) return; Store.switchStudent(t.dataset.id); teacherMode = false; render(); }
     else if (act === 'locked') { toast('上一周达 60% 解锁', 'warn'); }
     else if (act === 'adv-locked') { toast('完成上一道进阶题后解锁', 'warn'); }
     else if (act === 'submit') { await doSubmit(t.dataset.pid); }
@@ -698,7 +728,7 @@
     } else if (act === 'reset') {
       if (confirm('清空全部成绩与身份？不可撤销。')) {
         if (confirm('确认清空？建议先导出备份。')) {
-          Store.resetAll(); teacherUnlocked = false; render(); toast('已清空本机数据', 'ok');
+          Store.resetAll(); teacherMode = false; teacherUnlocked = false; go('home'); render(); toast('已清空本机数据', 'ok');
         }
       }
     }
