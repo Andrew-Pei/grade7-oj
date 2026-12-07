@@ -448,7 +448,7 @@
     var arrow = teacherSort.dir === 'asc' ? ' ↑' : ' ↓';
     function th(key, label) {
       var on = teacherSort.key === key;
-      return '<th data-act="tsort" data-key="' + key + '" class="sortable' + (on ? ' on' : '') + '" title="点击排序">' + label + (on ? arrow : '') + '</th>';
+      return '<th data-act="tsort" data-key="' + key + '" class="sortable' + (on ? ' on' : '') + '" title="' + (key === 'no' ? '按班级、学号排序' : '点击排序') + '">' + label + (on ? arrow : '') + '</th>';
     }
     var weekStat = allWeeks.map(function (w) {
       var done = 0, full = 0;
@@ -480,12 +480,13 @@
       '<button class="btn small" data-act="import-detail" title="可一次选择多个 CSV">导入合并</button>' +
       '<button class="btn small" data-act="cloud-refresh">刷新</button>' +
       '<input type="file" id="import-file" accept=".csv,text/csv" multiple hidden></div></div>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th>' + th('no', '学号') + '<th>通过</th>' + th('score', '得分') + '<th>完成度</th><th>最近提交</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th>' + th('no', '班级') +
+      '<th title="拿到满分的题目数 / 全部题目数（含进阶题）">完成题数</th>' + th('score', '得分') + '<th>完成度</th><th>最近提交</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
-        return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.klass) + '</td><td>' + (r.no === null || r.no === undefined ? '—' : r.no + '号') + '</td><td>' + r.solved + '/' + DATA.meta.totalProblems + '</td><td><b>' + r.score + '</b></td>' +
+        return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(Store.classLabel(r.klass)) + '</td><td>' + r.solved + '/' + DATA.meta.totalProblems + '</td><td><b>' + r.score + '</b></td>' +
           '<td><div class="mini-bar"><i style="width:' + Math.round(r.score / r.max * 100) + '%"></i></div></td>' +
           '<td class="muted small">' + (r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : '—') + '</td></tr>';
-      }).join('') : '<tr><td colspan="7" class="empty">暂无数据</td></tr>') + '</tbody></table></div></section>' +
+      }).join('') : '<tr><td colspan="6" class="empty">暂无数据</td></tr>') + '</tbody></table></div></section>' +
       '<section class="section"><div class="section-head"><h2>各周完成情况</h2><span class="muted small">做过 / 全对</span></div>' +
       '<div class="stat-list">' + weekStat.map(function (x) {
         return '<div class="stat-row"><span class="sr-name">W' + String(x.w.id).padStart(2, '0') + ' ' + esc(x.w.title) + (x.w.exam ? ' <span class="tag exam-tag">测评</span>' : '') + '</span>' +

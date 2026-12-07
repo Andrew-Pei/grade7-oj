@@ -33,6 +33,7 @@
     if (!Array.isArray(data.students)) data.students = [];
     if (!Array.isArray(data.pending)) data.pending = [];
     if (!data.machineId) { data.machineId = uid().slice(1, 6); }
+    dedupeStudents();
     save();
   } catch (e) { data = defaults(); }
 
@@ -50,11 +51,21 @@
     return data.students.find(function (s) { return s.name === n && s.klass === k; }) || null;
   }
 
-  // 从班级文本中提取班号数字，如「初一(18)班30号」「初一（3）班」「初一18班」→ 18 / 3 / 18；提取不到返回 null
+  function zhNumber(s) {
+    var d = { 零: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+    if (s === '十') return 10;
+    var p = s.split('十');
+    if (p.length === 2) return (p[0] ? d[p[0]] : 1) * 10 + (p[1] ? d[p[1]] : 0);
+    return d[s] === undefined ? null : d[s];
+  }
+
+  // 从班级文本中提取班号数字，兼容「初一(18)班30号」「初一十八班」「初一一班」
   function classNo(klass) {
     var s = String(klass || '').replace(/[（(]/g, '(').replace(/[)）]/g, ')');
     var m = s.match(/\((\d+)\)\s*班/) || s.match(/(\d+)\s*班/);
-    return m ? parseInt(m[1], 10) : null;
+    if (m) return parseInt(m[1], 10);
+    m = s.replace(/^初[一二三]/, '').match(/([零一二三四五六七八九十]+)\s*班/);
+    return m ? zhNumber(m[1]) : null;
   }
 
   // 从班级文本中提取学号数字（「…12号」或结尾独立数字）；提取不到返回 null
@@ -65,6 +76,41 @@
   }
 
   function studentNo(s) { return s.no || noOf(s.klass); }
+
+  // 成绩表只显示班级，不重复带学号
+  function classLabel(klass) { return String(klass || '').replace(/\s*\d+\s*号\s*$/, '').trim(); }
+
+  // 同一人的旧记录（班级格式不同、学号缺失）可能在多次同步中建成多行。
+  // 按「姓名 + 班号 + 学号」合并；一边有学号时视为同一人，取每题最高分。
+  function dedupeStudents() {
+    var keep = [];
+    data.students.forEach(function (s) {
+      var cn = classNo(s.klass), no = studentNo(s);
+      var hit = keep.find(function (x) {
+        if (x.name !== s.name || classNo(x.klass) !== cn) return false;
+        var xn = studentNo(x);
+        return (xn == null || no == null || xn === no);
+      });
+      if (!hit) { keep.push(s); return; }
+      // 优先保留有学号、班级格式更规范的记录
+      var sGood = (no != null ? 2 : 0) + (/^\S+\(\d+\)班$/.test(classLabel(s.klass)) ? 1 : 0);
+      var hNo = studentNo(hit);
+      var hGood = (hNo != null ? 2 : 0) + (/^\S+\(\d+\)班$/.test(classLabel(hit.klass)) ? 1 : 0);
+      var target = sGood > hGood ? s : hit, source = target === s ? hit : s;
+      if (no != null && target.no == null) target.no = no;
+      if (target.createdAt > source.createdAt) target.createdAt = source.createdAt;
+      Object.keys(source.submissions || {}).forEach(function (pid) {
+        var a = source.submissions[pid], b = target.submissions[pid];
+        if (!b || (Number(a.bestScore || a.score || 0) > Number(b.bestScore || b.score || 0))) target.submissions[pid] = a;
+        else {
+          b.tries = Math.max(Number(b.tries) || 0, Number(a.tries) || 0);
+          b.lastAt = Math.max(Number(b.lastAt) || 0, Number(a.lastAt) || 0);
+        }
+      });
+      if (data.currentId === source.id) data.currentId = target.id;
+    });
+    if (keep.length !== data.students.length) data.students = keep;
+  }
 
   function ensureStudent(name, klass, no) {
     var n = String(name || '').trim(), k = String(klass || '').trim();
@@ -274,7 +320,9 @@
         // 宽松匹配：姓名 + 班号 + 学号（兼容清洗前的自由格式班级，避免同一学生重复建行）
         var cn = classNo(klass), nok = noOf(klass);
         s = data.students.find(function (x) {
-          return x.name === name && cn !== null && classNo(x.klass) === cn && noOf(x.klass) === nok;
+          var xn = studentNo(x);
+          return x.name === name && cn !== null && classNo(x.klass) === cn &&
+            (xn == null || nok == null || xn === nok);
         }) || null;
         if (s && s.klass !== klass) s.klass = klass; // 顺带把旧记录升级为规范格式
       }
@@ -296,6 +344,7 @@
         updated++;
       }
     });
+    dedupeStudents();
     save();
     return { added: added, updated: updated };
   }
@@ -306,7 +355,7 @@
     get data() { return data; },
     get settings() { return data.settings; },
     get machineId() { return data.machineId; },
-    save: save, current: current, ensureStudent: ensureStudent, switchStudent: switchStudent, classNo: classNo,
+    save: save, current: current, ensureStudent: ensureStudent, switchStudent: switchStudent, classNo: classNo, classLabel: classLabel,
     submit: submit, progress: progress, leaderboard: leaderboard,
     exportSummaryCSV: exportSummaryCSV, exportDetailCSV: exportDetailCSV,
     importDetailCSV: importDetailCSV, resetAll: resetAll, csvParse: csvParse,
