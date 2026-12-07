@@ -92,30 +92,32 @@
   function go(path) { location.hash = '#/' + path; }
 
   /* ---------- 身份 ---------- */
-  function classKey(klass) {
-    var s = String(klass || '').trim().replace(/[（(]/g, '(').replace(/[)）]/g, ')').replace(/\s+/g, '');
-    var m = s.match(/^(.+?)(\d+)班/);
-    if (m) return m[1] + m[2] + '班';
-    return s || '未分班';
+  var ROSTER = window.OJ_ROSTER || [];
+  var rosterClasses = (function () {
+    var set = {};
+    ROSTER.forEach(function (r) { set[r.c] = true; });
+    return Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
+  })();
+  function rosterFind(name, cNo, kNo) {
+    return ROSTER.find(function (r) { return r.n === name && r.c === cNo && r.k === kNo; }) || null;
   }
   function switchChips(existing) {
     var groups = {};
     existing.forEach(function (s) {
-      var k = classKey(s.klass);
+      var k = Store.classNo(s.klass);
+      k = k === null ? '其他' : k;
       (groups[k] = groups[k] || []).push(s);
     });
-    var keys = Object.keys(groups).sort(function (a, b) {
-      var na = parseInt((a.match(/\d+/) || [0])[0], 10), nb = parseInt((b.match(/\d+/) || [0])[0], 10);
-      return na - nb || a.localeCompare(b);
-    });
-    if (switchClassFilter && !groups[switchClassFilter]) switchClassFilter = '';
-    var list = switchClassFilter ? groups[switchClassFilter] : existing;
+    var keys = Object.keys(groups).sort(function (a, b) { return a - b; });
+    if (switchClassFilter !== '' && !groups[switchClassFilter]) switchClassFilter = '';
+    var list = switchClassFilter !== '' ? groups[switchClassFilter] : existing;
     return '<div class="identity-existing">' +
       '<div class="switch-bar"><span class="muted small">切换身份</span>' +
       '<select id="switch-class" class="switch-select">' +
       '<option value="">全部班级 · ' + existing.length + ' 人</option>' +
       keys.map(function (k) {
-        return '<option value="' + esc(k) + '"' + (switchClassFilter === k ? ' selected' : '') + '>' + esc(k) + ' · ' + groups[k].length + ' 人</option>';
+        var label = k === '其他' ? '其他' : '初一(' + k + ')班';
+        return '<option value="' + esc(k) + '"' + (switchClassFilter == k ? ' selected' : '') + '>' + esc(label) + ' · ' + groups[k].length + ' 人</option>';
       }).join('') + '</select></div>' +
       '<div class="chip-row">' + list.map(function (s) {
         return '<button class="chip" data-act="switch" data-id="' + esc(s.id) + '">' + esc(s.name) + ' · ' + esc(s.klass) + '</button>';
@@ -123,12 +125,18 @@
   }
   function renderIdentity() {
     var existing = Store.data.students;
+    var classField = rosterClasses.length
+      ? '<label>班级<select name="klassNo" required><option value="">选择班级</option>' +
+        rosterClasses.map(function (c) { return '<option value="' + c + '">初一(' + c + ')班</option>'; }).join('') + '</select></label>'
+      : '<label>班级 / 学号<input name="klass" required maxlength="20" placeholder="初一(3)班 12号"></label>';
+    var noField = rosterClasses.length
+      ? '<label>学号<input name="no" type="number" required min="1" max="60" placeholder="12" autocomplete="off"></label>' : '';
     modal.innerHTML = '<div class="modal-card identity-card">' +
       '<div class="identity-head"><div class="logo-mark">OJ</div><h1>' + esc(Store.settings.siteTitle) + '</h1></div>' +
       '<div class="identity-body">' +
       '<form id="identity-form">' +
       '<label>姓名<input name="name" required maxlength="20" placeholder="张小明" autocomplete="off"></label>' +
-      '<label>班级 / 学号<input name="klass" required maxlength="20" placeholder="初一(3)班 12号"></label>' +
+      classField + noField +
       '<button class="btn primary big" type="submit">进入</button></form>' +
       (teacherUnlocked && existing.length ? switchChips(existing) : '') +
       '</div></div>';
@@ -578,9 +586,21 @@
     var f = e.target;
     if (f.id === 'identity-form') {
       e.preventDefault();
-      var fd = new FormData(f), name = String(fd.get('name') || '').trim(), klass = String(fd.get('klass') || '').trim();
-      if (!name || !klass) return;
-      Store.ensureStudent(name, klass); render(); toast('欢迎，' + name, 'ok');
+      var fd = new FormData(f), name = String(fd.get('name') || '').trim();
+      if (!name) return;
+      var klass, no;
+      if (rosterClasses.length) {
+        // 实名校验：姓名 + 班级 + 学号 必须同时匹配名单
+        var cNo = parseInt(fd.get('klassNo'), 10);
+        no = parseInt(fd.get('no'), 10);
+        if (!rosterFind(name, cNo, no)) { toast('名单中查无此人，请核对姓名、班级、学号', 'warn'); return; }
+        klass = '初一(' + cNo + ')班 ' + no + '号';
+      } else {
+        klass = String(fd.get('klass') || '').trim();
+        if (!klass) return;
+        no = null;
+      }
+      Store.ensureStudent(name, klass, no); render(); toast('欢迎，' + name, 'ok');
       restoreMine(name, klass); flushPending();
     } else if (f.id === 'teacher-login') {
       e.preventDefault();

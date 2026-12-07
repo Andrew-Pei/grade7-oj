@@ -50,12 +50,25 @@
     return data.students.find(function (s) { return s.name === n && s.klass === k; }) || null;
   }
 
-  function ensureStudent(name, klass) {
-    var s = findStudent(name, klass);
+  // 从班级文本中提取班号数字，如「初一(18)班30号」「初一（3）班」「初一18班」→ 18 / 3 / 18；提取不到返回 null
+  function classNo(klass) {
+    var s = String(klass || '').replace(/[（(]/g, '(').replace(/[)）]/g, ')');
+    var m = s.match(/\((\d+)\)\s*班/) || s.match(/(\d+)\s*班/);
+    return m ? parseInt(m[1], 10) : null;
+  }
+
+  function ensureStudent(name, klass, no) {
+    var n = String(name || '').trim(), k = String(klass || '').trim();
+    var cn = classNo(k);
+    // 规范化匹配：姓名相同且班号相同（兼容旧记录「初一(18)班30号」等自由格式）
+    var s = data.students.find(function (x) {
+      return x.name === n && cn !== null && classNo(x.klass) === cn;
+    }) || findStudent(n, k);
     if (!s) {
-      s = { id: uid(), name: String(name).trim(), klass: String(klass).trim(), createdAt: Date.now(), submissions: {} };
+      s = { id: uid(), name: n, klass: k, createdAt: Date.now(), submissions: {} };
       data.students.push(s);
     }
+    if (no !== undefined && no !== null && String(no) !== '') s.no = parseInt(no, 10);
     data.currentId = s.id;
     save();
     return s;
@@ -197,7 +210,11 @@
       var stamp = isNaN(parsed) ? Date.now() : parsed;
       var tries = Number(r[ix('尝试次数')] || 1);
       if (!name || !pid) return;
-      var s = findStudent(name, klass);
+      // 规范化匹配：姓名相同且班号相同（兼容新旧班级写法），退化为原文匹配
+      var cn = classNo(klass);
+      var s = data.students.find(function (x) {
+        return x.name === name && cn !== null && classNo(x.klass) === cn;
+      }) || findStudent(name, klass);
       if (!s) { s = { id: uid(), name: name, klass: klass, createdAt: Date.now(), submissions: {} }; data.students.push(s); added++; }
       var old = s.submissions[pid];
       if (!old) { s.submissions[pid] = { status: String(r[ix('状态')] || 'AC'), score: score, bestScore: score, bestStatus: score >= maxScore ? 'AC' : String(r[ix('状态')] || 'WA'), maxScore: maxScore, tries: tries, lastAt: stamp }; updated++; }
@@ -271,7 +288,7 @@
     get data() { return data; },
     get settings() { return data.settings; },
     get machineId() { return data.machineId; },
-    save: save, current: current, ensureStudent: ensureStudent, switchStudent: switchStudent,
+    save: save, current: current, ensureStudent: ensureStudent, switchStudent: switchStudent, classNo: classNo,
     submit: submit, progress: progress, leaderboard: leaderboard,
     exportSummaryCSV: exportSummaryCSV, exportDetailCSV: exportDetailCSV,
     importDetailCSV: importDetailCSV, resetAll: resetAll, csvParse: csvParse,
