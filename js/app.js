@@ -171,7 +171,7 @@
     var s = Store.current(), pg = Store.progress(s);
     var who = s ? esc(s.name) + ' · ' + esc(s.klass) : '教师';
     var nav = teacherMode ? [['teacher', '教师']]
-      : [['home', '课程'], ['progress', '成绩'], ['board', '排行'], ['teacher', '教师']];
+      : [['home', '课程'], ['progress', '成绩'], ['board', '排行']];
     var right = (s ? '<span class="score-pill" title="累计得分">' + pg.score + ' / ' + pg.max + '</span>' : '') +
       (teacherUnlocked
         ? '<button class="user-btn" data-act="identity" title="切换身份">' + who + '</button>'
@@ -515,6 +515,7 @@
     closeModal();
     var r = route();
     if (teacherMode) r = { page: 'teacher', arg: '' };
+    else if (r.page === 'teacher') r = { page: 'home', arg: '' }; // 学生端不提供教师入口，直连路由也回到课程
     var html = '';
     if (r.page === 'week') html = renderWeek(r.arg);
     else if (r.page === 'problem') html = renderProblem(r.arg);
