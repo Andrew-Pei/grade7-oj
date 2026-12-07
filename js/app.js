@@ -151,8 +151,8 @@
       '<div class="identity-body">' +
       '<form id="identity-form">' +
       '<label>姓名<input name="name" required maxlength="20" placeholder="张小明" autocomplete="off"></label>' +
-      '<label>班级<input name="klassNo" type="number" required min="1" max="99" placeholder="18" autocomplete="off"></label>' +
-      '<label>学号<input name="no" type="number" required min="1" max="99" placeholder="30" autocomplete="off"></label>' +
+      '<label>班级<input name="klassNo" type="number" required min="0" max="99" placeholder="18" autocomplete="off"></label>' +
+      '<label>学号<input name="no" type="number" required min="0" max="99" placeholder="30" autocomplete="off"></label>' +
       '<button class="btn primary big" type="submit">进入</button></form>' +
       (teacherUnlocked && existing.length ? switchChips(existing) : '') +
       '</div></div>';
