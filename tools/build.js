@@ -33,6 +33,12 @@ function normalize(s) {
 }
 
 const bank = require('./bank.source.js');
+// 合并进阶题扩展包：每周原有 a1 + 扩展 a2/a3 = 3 道进阶挑战（难度递增、做一题解锁一题）
+const advExtra = require('./adv.extra.js');
+Object.keys(advExtra).forEach(function (wid) {
+  const w = bank.weeks.find(function (x) { return x.id === Number(wid); });
+  if (w) advExtra[wid].forEach(function (p) { w.problems.push(p); });
+});
 const problems = bank.weeks.flatMap(w => w.problems);
 const errors = [];
 const ids = new Set();

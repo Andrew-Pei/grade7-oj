@@ -84,6 +84,20 @@
     var max = basic.reduce(function (a, p) { return a + p.points; }, 0);
     return got >= max * 0.6;
   }
+  // 进阶题按 a1→a2→a3 链式解锁：前一道满分才开下一道
+  function advOrd(id) { var m = String(id).match(/-a(\d+)$/); return m ? Number(m[1]) : 99; }
+  function pidWeek(id) { var m = String(id).match(/^w(\d+)-/); return m ? Number(m[1]) : 0; }
+  function advUnlocked(p) {
+    if (!p.adv) return true;
+    var wid = p.week || pidWeek(p.id);
+    if (!wid || !unlockCheck(wid)) return false;
+    var w = weekById(wid);
+    if (!w) return true;
+    var advs = w.problems.filter(function (x) { return x.adv; })
+      .sort(function (a, b) { return advOrd(a.id) - advOrd(b.id); });
+    var idx = advs.findIndex(function (x) { return x.id === p.id; });
+    return idx <= 0 || isSolved(advs[idx - 1].id);
+  }
 
   /* ---------- 路由 ---------- */
   function route() {
@@ -206,14 +220,16 @@
     if (!w) return shell('home', '<div class="empty"><a href="#/home">返回</a></div>');
     var sub = Store.current().submissions;
     function probRow(p, i) {
-      var r = sub[p.id], solved = isSolved(p.id);
-      return '<a class="prob-row" href="#/problem/' + p.id + '">' +
+      var r = sub[p.id], solved = isSolved(p.id), open = advUnlocked(p);
+      return '<a class="prob-row' + (open ? '' : ' locked') + '" ' +
+        (open ? 'href="#/problem/' + p.id + '"' : 'data-act="adv-locked"') + '>' +
         '<span class="pr-no">' + String(i + 1).padStart(2, '0') + '</span>' +
         '<span class="pr-status ' + (solved ? 'ok' : (r ? 'try' : '')) + '">' + (solved ? '✓' : (r ? '·' : '')) + '</span>' +
         '<span class="pr-main"><b>' + esc(p.title) + '</b></span>' +
         '<span class="tag">' + typeName(p.type) + '</span>' +
         (p.adv ? '<span class="tag adv-tag">进阶</span>' : '') +
-        '<span class="pr-score">' + (r ? (r.bestScore || r.score) : 0) + '/' + p.points + '</span></a>';
+        (open ? '<span class="pr-score">' + (r ? (r.bestScore || r.score) : 0) + '/' + p.points + '</span>'
+              : '<span class="pr-score pr-lock">未解锁</span>') + '</a>';
     }
     var basics = w.problems.filter(function (p) { return !p.adv; });
     var advs = w.problems.filter(function (p) { return p.adv; });
@@ -225,7 +241,7 @@
       '<section class="knowledge"><h2>知识点</h2><ul>' + w.knowledge.map(function (k) { return '<li>' + mdInline(k) + '</li>'; }).join('') + '</ul></section>' +
       '<section class="section"><div class="section-head"><h2>基础任务</h2><span class="muted">' + basics.length + ' 题 · ' + basics.reduce(function (a, p) { return a + p.points; }, 0) + ' 分</span></div>' +
       '<div class="prob-list">' + basics.map(probRow).join('') + '</div></section>' +
-      (advs.length ? '<section class="section"><div class="section-head"><h2>进阶挑战</h2><span class="muted">' + advs.length + ' 题 · ' + advs.reduce(function (a, p) { return a + p.points; }, 0) + ' 分</span></div>' +
+      (advs.length ? '<section class="section"><div class="section-head"><h2>进阶挑战</h2><span class="muted">' + advs.length + ' 题 · ' + advs.reduce(function (a, p) { return a + p.points; }, 0) + ' 分 · 逐题解锁</span></div>' +
       '<div class="prob-list">' + advs.map(probRow).join('') + '</div></section>' : '');
     return shell('home', body);
   }
@@ -281,6 +297,10 @@
   function renderProblem(id) {
     var p = problemById(id);
     if (!p) return shell('home', '<div class="empty"><a href="#/home">返回</a></div>');
+    if (!advUnlocked(p)) {
+      return shell('home', '<div class="crumb"><a href="#/home">课程</a> / <a href="#/week/' + p.week + '">第 ' + p.week + ' 周</a> / ' + esc(p.title) + '</div>' +
+        '<div class="empty"><p>完成上一道进阶挑战后解锁。</p><p><a class="btn ghost" href="#/week/' + p.week + '">返回本周</a></p></div>');
+    }
     var r = rec(p.id);
     var left = '<div class="crumb"><a href="#/home">课程</a> / <a href="#/week/' + p.week + '">第 ' + p.week + ' 周</a> / ' + esc(p.title) + '</div>' +
       '<div class="problem-card"><div class="pc-head"><span class="tag">' + typeName(p.type) + '</span>' +
@@ -652,6 +672,7 @@
     }
     else if (act === 'switch') { if (!teacherUnlocked) return; Store.switchStudent(t.dataset.id); render(); }
     else if (act === 'locked') { toast('上一周达 60% 解锁', 'warn'); }
+    else if (act === 'adv-locked') { toast('完成上一道进阶题后解锁', 'warn'); }
     else if (act === 'submit') { await doSubmit(t.dataset.pid); }
     else if (act === 'reset-code') {
       var p = problemById(route().arg), ta = document.getElementById('code-editor');
