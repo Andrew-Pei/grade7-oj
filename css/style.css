@@ -73,6 +73,8 @@ input:not([type=radio]):not([type=checkbox]):not([type=file]),textarea{border:1p
 input:focus,textarea:focus{border-color:var(--ink)}
 input::placeholder,textarea::placeholder{color:var(--faint)}
 .identity-existing{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.switch-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.switch-select{border:1px solid var(--line);border-radius:2px;background:var(--bg);color:var(--ink);font-size:12px;padding:4px 8px;max-width:190px;cursor:pointer}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:2px;padding:3px 9px;font-size:12px;cursor:pointer;color:var(--muted)}
 .chip:hover{border-color:var(--ink);color:var(--ink)}

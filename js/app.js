@@ -8,6 +8,7 @@
   var modal = document.getElementById('modal');
   var editorState = { code: '', problemId: '' };
   var teacherUnlocked = false;
+  var switchClassFilter = '';
   var Cloud = window.OJCloud;
   var cloudOK = false;
   var cloudState = 'off';
@@ -83,6 +84,35 @@
   function go(path) { location.hash = '#/' + path; }
 
   /* ---------- 身份 ---------- */
+  function classKey(klass) {
+    var s = String(klass || '').trim().replace(/[（(]/g, '(').replace(/[)）]/g, ')').replace(/\s+/g, '');
+    var m = s.match(/^(.+?)(\d+)班/);
+    if (m) return m[1] + m[2] + '班';
+    return s || '未分班';
+  }
+  function switchChips(existing) {
+    var groups = {};
+    existing.forEach(function (s) {
+      var k = classKey(s.klass);
+      (groups[k] = groups[k] || []).push(s);
+    });
+    var keys = Object.keys(groups).sort(function (a, b) {
+      var na = parseInt((a.match(/\d+/) || [0])[0], 10), nb = parseInt((b.match(/\d+/) || [0])[0], 10);
+      return na - nb || a.localeCompare(b);
+    });
+    if (switchClassFilter && !groups[switchClassFilter]) switchClassFilter = '';
+    var list = switchClassFilter ? groups[switchClassFilter] : existing;
+    return '<div class="identity-existing">' +
+      '<div class="switch-bar"><span class="muted small">切换身份</span>' +
+      '<select id="switch-class" class="switch-select">' +
+      '<option value="">全部班级 · ' + existing.length + ' 人</option>' +
+      keys.map(function (k) {
+        return '<option value="' + esc(k) + '"' + (switchClassFilter === k ? ' selected' : '') + '>' + esc(k) + ' · ' + groups[k].length + ' 人</option>';
+      }).join('') + '</select></div>' +
+      '<div class="chip-row">' + list.map(function (s) {
+        return '<button class="chip" data-act="switch" data-id="' + esc(s.id) + '">' + esc(s.name) + ' · ' + esc(s.klass) + '</button>';
+      }).join('') + '</div></div>';
+  }
   function renderIdentity() {
     var existing = Store.data.students;
     modal.innerHTML = '<div class="modal-card identity-card">' +
@@ -92,8 +122,7 @@
       '<label>姓名<input name="name" required maxlength="20" placeholder="张小明" autocomplete="off"></label>' +
       '<label>班级 / 学号<input name="klass" required maxlength="20" placeholder="初一(3)班 12号"></label>' +
       '<button class="btn primary big" type="submit">进入</button></form>' +
-      (teacherUnlocked && existing.length ? '<div class="identity-existing"><div class="muted small">切换身份</div><div class="chip-row">' +
-        existing.map(function (s) { return '<button class="chip" data-act="switch" data-id="' + esc(s.id) + '">' + esc(s.name) + ' · ' + esc(s.klass) + '</button>'; }).join('') + '</div></div>' : '') +
+      (teacherUnlocked && existing.length ? switchChips(existing) : '') +
       '</div></div>';
     modal.classList.add('show');
   }
@@ -603,6 +632,14 @@
   });
 
   document.addEventListener('change', function (e) {
+    if (e.target.id === 'switch-class') {
+      if (!teacherUnlocked) return;
+      switchClassFilter = e.target.value || '';
+      renderIdentity();
+      var sel = document.getElementById('switch-class');
+      if (sel) sel.value = switchClassFilter;
+      return;
+    }
     if (e.target.id !== 'import-file' || !e.target.files || !e.target.files.length) return;
     var input = e.target, files = Array.prototype.slice.call(input.files);
     var sum = { files: 0, added: 0, updated: 0, errors: [] };
