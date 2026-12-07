@@ -1,12 +1,12 @@
 /* 云端成绩同步：只追加提交流水，读回按题目取最高分。
-   SDK 用动态脚本异步加载，绝不阻塞页面；断网、CDN 不可达或域名不匹配时
+   SDK 已本地化（vendor/cloud-sdk.js），不依赖外网 CDN；断网或域名不匹配时
    全部静默降级，本地判题与成绩照常工作。 */
 (function () {
   'use strict';
   var CFG = window.OJ_CLOUD_CONFIG;
   var TABLE = 'oj_submissions';
   var COLS = 'student_key,name,klass,pid,status,score,max_score,tries,submitted_at';
-  var SDK_URL = 'https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js';
+  var SDK_URL = 'vendor/cloud-sdk.js?v=10';
   var cloud = null, ok = false, listeners = [];
 
   function fail(reason) { return { ok: false, rows: [], reason: reason }; }
