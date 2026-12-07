@@ -456,9 +456,12 @@
       var on = teacherSort.key === key;
       return '<th data-act="tsort" data-key="' + key + '" class="sortable' + (on ? ' on' : '') + '" title="' + (key === 'no' ? '按班级、学号排序' : '点击排序') + '">' + label + (on ? arrow : '') + '</th>';
     }
+    var statIds = {};
+    rows.forEach(function (r) { statIds[r.id] = true; });
     var weekStat = allWeeks.map(function (w) {
       var done = 0, full = 0;
       Store.data.students.forEach(function (s) {
+        if (!statIds[s.id]) return;
         var sc = w.problems.reduce(function (a, p) { var r = s.submissions[p.id]; return a + (r ? (r.bestScore || r.score) : 0); }, 0);
         var mx = w.problems.reduce(function (a, p) { return a + p.points; }, 0);
         if (sc > 0) done++; if (sc >= mx) full++;
@@ -495,7 +498,7 @@
       '<section class="section"><div class="section-head"><h2>各周完成情况</h2><span class="muted small">做过 / 全对</span></div>' +
       '<div class="stat-list">' + weekStat.map(function (x) {
         return '<div class="stat-row"><span class="sr-name">W' + String(x.w.id).padStart(2, '0') + ' ' + esc(x.w.title) + (x.w.exam ? ' <span class="tag exam-tag">测评</span>' : '') + '</span>' +
-          '<div class="sr-bar"><i style="width:' + (total ? Math.round(x.done / total * 100) : 0) + '%"></i></div>' +
+          '<div class="sr-bar"><i style="width:' + (total ? Math.min(100, Math.round(x.done / total * 100)) : 0) + '%"></i></div>' +
           '<span class="sr-val">' + x.done + ' / ' + x.full + ' 人</span></div>';
       }).join('') + '</div></section>' +
       '<section class="section"><div class="section-head"><h2>课程设置</h2></div>' +
