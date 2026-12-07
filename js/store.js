@@ -57,6 +57,15 @@
     return m ? parseInt(m[1], 10) : null;
   }
 
+  // 从班级文本中提取学号数字（「…12号」或结尾独立数字）；提取不到返回 null
+  function noOf(klass) {
+    var s = String(klass || '');
+    var m = s.match(/(\d+)\s*号/) || s.match(/(\d+)\s*$/);
+    return m ? parseInt(m[1], 10) : null;
+  }
+
+  function studentNo(s) { return s.no || noOf(s.klass); }
+
   function ensureStudent(name, klass, no) {
     var n = String(name || '').trim(), k = String(klass || '').trim();
     var cn = classNo(k);
@@ -142,8 +151,9 @@
     return data.students.map(function (s) {
       var p = progress(s);
       return {
-        id: s.id, name: s.name, klass: s.klass,
+        id: s.id, name: s.name, klass: s.klass, no: studentNo(s),
         solved: p.solved, score: p.score, max: p.max,
+        cn: classNo(s.klass),
         rate: p.tried ? Math.round(p.solved / p.tried * 100) : 0,
         lastAt: Math.max.apply(null, [0].concat(Object.keys(s.submissions).map(function (k) { return s.submissions[k].lastAt || 0; })))
       };
@@ -260,6 +270,14 @@
       var name = String(r.name || '').trim(), klass = String(r.klass || '').trim();
       if (!name || !r.pid) return;
       var s = findStudent(name, klass);
+      if (!s) {
+        // 宽松匹配：姓名 + 班号 + 学号（兼容清洗前的自由格式班级，避免同一学生重复建行）
+        var cn = classNo(klass), nok = noOf(klass);
+        s = data.students.find(function (x) {
+          return x.name === name && cn !== null && classNo(x.klass) === cn && noOf(x.klass) === nok;
+        }) || null;
+        if (s && s.klass !== klass) s.klass = klass; // 顺带把旧记录升级为规范格式
+      }
       if (!s) { s = { id: uid(), name: name, klass: klass, createdAt: Date.now(), submissions: {} }; data.students.push(s); added++; }
       var old = s.submissions[r.pid];
       if (!old) {

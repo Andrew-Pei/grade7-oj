@@ -10,6 +10,8 @@
   var teacherUnlocked = false;
   var teacherMode = false;          // 教师账号登录：无学生身份，只进教师端
   var switchClassFilter = '';
+  var teacherClassFilter = '';
+  var teacherSort = { key: 'score', dir: 'desc' };
   var TEACHER_LOGIN = { name: 'admin', c: 0, k: 0 };
   var Cloud = window.OJCloud;
   var cloudOK = false;
@@ -419,8 +421,35 @@
         '<button class="btn primary big" type="submit">进入</button></form></div>');
     }
     var rows = Store.leaderboard();
+    var allRows = rows;
+    // 班级筛选（按班号分组，提取不到班号的归「其他」）
+    var classGroups = {};
+    allRows.forEach(function (r) {
+      var k = r.cn === null || r.cn === undefined ? '其他' : String(r.cn);
+      (classGroups[k] = classGroups[k] || []).push(r);
+    });
+    if (teacherClassFilter !== '' && !classGroups[teacherClassFilter]) teacherClassFilter = '';
+    if (teacherClassFilter !== '') rows = classGroups[teacherClassFilter];
+    // 排序：学号（先按班号再按学号）或得分
+    var dirMul = teacherSort.dir === 'asc' ? 1 : -1;
+    rows = rows.slice().sort(function (a, b) {
+      if (teacherSort.key === 'no') {
+        var ca = a.cn === null || a.cn === undefined ? 9999 : a.cn;
+        var cb = b.cn === null || b.cn === undefined ? 9999 : b.cn;
+        var na = a.no === null || a.no === undefined ? 9999 : a.no;
+        var nb = b.no === null || b.no === undefined ? 9999 : b.no;
+        return dirMul * (ca - cb || na - nb) || a.name.localeCompare(b.name, 'zh');
+      }
+      return dirMul * ((a.score || 0) - (b.score || 0)) || (b.solved || 0) - (a.solved || 0) || a.name.localeCompare(b.name, 'zh');
+    });
     var total = rows.length;
+    var allTotal = allRows.length;
     var avg = total ? Math.round(rows.reduce(function (a, r) { return a + r.score; }, 0) / total) : 0;
+    var arrow = teacherSort.dir === 'asc' ? ' ↑' : ' ↓';
+    function th(key, label) {
+      var on = teacherSort.key === key;
+      return '<th data-act="tsort" data-key="' + key + '" class="sortable' + (on ? ' on' : '') + '" title="点击排序">' + label + (on ? arrow : '') + '</th>';
+    }
     var weekStat = allWeeks.map(function (w) {
       var done = 0, full = 0;
       Store.data.students.forEach(function (s) {
@@ -438,17 +467,25 @@
       '<div class="stat-card"><b>' + rows.filter(function (r) { return r.solved > 0; }).length + '</b><span>有提交</span></div>' +
       '<div class="stat-card"><b>' + DATA.meta.totalProblems + '</b><span>题目</span></div></div>' +
       '<section class="section"><div class="section-head"><h2>成绩报表</h2><div class="btn-row">' +
+      '<select id="teacher-class" class="switch-select" title="按班级筛选">' +
+      '<option value="">全部班级 · ' + allTotal + ' 人</option>' +
+      Object.keys(classGroups).sort(function (a, b) {
+        return (a === '其他' ? 9999 : +a) - (b === '其他' ? 9999 : +b);
+      }).map(function (k) {
+        return '<option value="' + esc(k) + '"' + (teacherClassFilter === k ? ' selected' : '') + '>' +
+          (k === '其他' ? '其他' : '初一(' + k + ')班') + ' · ' + classGroups[k].length + ' 人</option>';
+      }).join('') + '</select>' +
       '<button class="btn small" data-act="export-summary">导出汇总</button>' +
       '<button class="btn small" data-act="export-detail">导出明细</button>' +
       '<button class="btn small" data-act="import-detail" title="可一次选择多个 CSV">导入合并</button>' +
       '<button class="btn small" data-act="cloud-refresh">刷新</button>' +
       '<input type="file" id="import-file" accept=".csv,text/csv" multiple hidden></div></div>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th><th>通过</th><th>得分</th><th>完成度</th><th>最近提交</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th>' + th('no', '学号') + '<th>通过</th>' + th('score', '得分') + '<th>完成度</th><th>最近提交</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
-        return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.klass) + '</td><td>' + r.solved + '/' + DATA.meta.totalProblems + '</td><td><b>' + r.score + '</b></td>' +
+        return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.klass) + '</td><td>' + (r.no === null || r.no === undefined ? '—' : r.no + '号') + '</td><td>' + r.solved + '/' + DATA.meta.totalProblems + '</td><td><b>' + r.score + '</b></td>' +
           '<td><div class="mini-bar"><i style="width:' + Math.round(r.score / r.max * 100) + '%"></i></div></td>' +
           '<td class="muted small">' + (r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : '—') + '</td></tr>';
-      }).join('') : '<tr><td colspan="6" class="empty">暂无数据</td></tr>') + '</tbody></table></div></section>' +
+      }).join('') : '<tr><td colspan="7" class="empty">暂无数据</td></tr>') + '</tbody></table></div></section>' +
       '<section class="section"><div class="section-head"><h2>各周完成情况</h2><span class="muted small">做过 / 全对</span></div>' +
       '<div class="stat-list">' + weekStat.map(function (x) {
         return '<div class="stat-row"><span class="sr-name">W' + String(x.w.id).padStart(2, '0') + ' ' + esc(x.w.title) + (x.w.exam ? ' <span class="tag exam-tag">测评</span>' : '') + '</span>' +
@@ -725,6 +762,11 @@
       var fi = document.getElementById('import-file'); if (fi) fi.click();
     } else if (act === 'cloud-refresh') {
       syncClass();
+    } else if (act === 'tsort') {
+      var key = t.dataset.key;
+      if (teacherSort.key === key) teacherSort.dir = teacherSort.dir === 'asc' ? 'desc' : 'asc';
+      else teacherSort = { key: key, dir: key === 'no' ? 'asc' : 'desc' };
+      render();
     } else if (act === 'reset') {
       if (confirm('清空全部成绩与身份？不可撤销。')) {
         if (confirm('确认清空？建议先导出备份。')) {
@@ -735,6 +777,12 @@
   });
 
   document.addEventListener('change', function (e) {
+    if (e.target.id === 'teacher-class') {
+      if (!teacherUnlocked) return;
+      teacherClassFilter = e.target.value || '';
+      render();
+      return;
+    }
     if (e.target.id === 'switch-class') {
       if (!teacherUnlocked) return;
       switchClassFilter = e.target.value || '';

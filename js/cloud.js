@@ -81,12 +81,27 @@
     } catch (e) { return fail(String(e && e.message || e)); }
   }
 
+  /* 教师端全量拉取：服务端单次查询上限 1000 行（Content-Range 0-999），
+     必须按 id 游标分页循环，否则最新提交会被截掉 */
+  var PAGE = 1000;
   async function pullAll() {
     if (!ok) return fail('offline');
     try {
-      var r = await cloud.database.from(TABLE).select(COLS)
-        .order('id', { ascending: true }).limit(20000);
-      return r && r.error ? fail(String(r.error.message || 'read failed')) : win(mapRows(r && r.data));
+      var all = [], lastId = 0, guard = 0;
+      while (guard++ < 500) {
+        var q = cloud.database.from(TABLE).select('id,' + COLS)
+          .order('id', { ascending: true }).limit(PAGE);
+        if (lastId) q = q.gt('id', lastId);
+        var r = await q;
+        if (r && r.error) return fail(String(r.error.message || 'read failed'));
+        var batch = (r && r.data) || [];
+        all = all.concat(batch);
+        /* 游标拿空才停：服务端单次上限可能小于请求量，不能用 batch.length<PAGE 判断结束 */
+        if (!batch.length) break;
+        lastId = Number(batch[batch.length - 1].id) || lastId;
+        if (!lastId) break;
+      }
+      return win(mapRows(all));
     } catch (e) { return fail(String(e && e.message || e)); }
   }
 
