@@ -13,6 +13,7 @@
   var teacherClassFilter = '';
   var teacherSort = { key: 'score', dir: 'desc' };
   var TEACHER_LOGIN = { name: 'admin', c: 0, k: 0 };
+  var TEST_LOGIN = { name: '测试', c: 0, k: 0 };
   var Cloud = window.OJCloud;
   var cloudOK = false;
   var cloudState = 'off';
@@ -34,6 +35,9 @@
   /* ---------- 工具 ---------- */
   function isTeacherAccount(name, cNo, no) {
     return name === TEACHER_LOGIN.name && cNo === TEACHER_LOGIN.c && no === TEACHER_LOGIN.k;
+  }
+  function isTestAccount(name, cNo, no) {
+    return name === TEST_LOGIN.name && cNo === TEST_LOGIN.c && no === TEST_LOGIN.k;
   }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -687,6 +691,15 @@
         return;
       }
       if (name === TEACHER_LOGIN.name) { toast('请使用本人姓名登录', 'warn'); return; }
+      // 固定的学生视角测试账号：不走名单校验、不需要教师密码
+      if (isTestAccount(name, cNo, no)) {
+        teacherMode = false;
+        klass = '测试班 ' + no + '号';
+        Store.ensureStudent(name, klass, no);
+        go('home'); render(); toast('已进入测试学生视角', 'ok');
+        restoreMine(name, klass); flushPending();
+        return;
+      }
       if (!cNo) return;
       if (rosterClasses.indexOf(cNo) !== -1) {
         // 名单已导入的班级：姓名 + 学号 必须匹配名单
