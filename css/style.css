@@ -20,6 +20,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:2px;font-family:Consol
 .exam-tag{border-color:var(--line-2);color:var(--ink)}
 .ok-tag{color:var(--ok);border-color:#c9d8cf}
 .warn-tag{color:var(--warn);border-color:#ded4bd}
+.adv-tag{border-color:var(--ink);color:var(--ink)}
 .big-tag{color:var(--ink);border-color:var(--line-2);font-weight:600;padding:2px 9px;letter-spacing:.4px}
 
 /* 顶栏 */

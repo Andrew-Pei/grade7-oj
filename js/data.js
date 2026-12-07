@@ -5,8 +5,8 @@ window.OJ_DATA = {
     "school": "重庆八中",
     "teacherPassword": "c0f2e71f",
     "version": 1,
-    "totalProblems": 70,
-    "totalPoints": 900
+    "totalProblems": 86,
+    "totalPoints": 1380
   },
   "weeks": [
     {
@@ -57,6 +57,21 @@ window.OJ_DATA = {
           "desc": "用 cout 输出下面这个 3 行的图案，每行结束都要换行。",
           "snippet": "*\n**\n***",
           "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    // 在这里写 3 行输出\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": ""
+            }
+          ]
+        },
+        {
+          "id": "w1-a1",
+          "type": "code",
+          "adv": true,
+          "title": "星号金字塔",
+          "points": 30,
+          "desc": "只用 cout 输出下面这个 5 行的金字塔，注意每行开头空格的数量，每行末尾换行。",
+          "snippet": "    *\n   ***\n  *****\n *******\n*********",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    // 5 行输出，第 i 行：先 (5-i) 个空格，再 (2i-1) 个星号\n\n    return 0;\n}",
           "tests": [
             {
               "in": ""
@@ -126,6 +141,33 @@ window.OJ_DATA = {
               "in": "100 250\n"
             }
           ]
+        },
+        {
+          "id": "w2-a1",
+          "type": "code",
+          "adv": true,
+          "title": "时间换算",
+          "points": 30,
+          "desc": "输入总秒数 t（0 ≤ t ≤ 86399），把它换算成 时:分:秒 输出，中间用冒号分隔（不要求补前导 0）。",
+          "snippet": "输入：3661\n输出：1:1:1",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int t;\n    cin >> t;\n    // 提示：1 小时 = 3600 秒，1 分钟 = 60 秒\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "3661\n"
+            },
+            {
+              "in": "0\n"
+            },
+            {
+              "in": "60\n"
+            },
+            {
+              "in": "45\n"
+            },
+            {
+              "in": "86399\n"
+            }
+          ]
         }
       ]
     },
@@ -191,6 +233,33 @@ window.OJ_DATA = {
             },
             {
               "in": "908\n"
+            }
+          ]
+        },
+        {
+          "id": "w3-a1",
+          "type": "code",
+          "adv": true,
+          "title": "四位数的和与积",
+          "points": 30,
+          "desc": "输入一个四位数 n（1000 ≤ n ≤ 9999），输出它的各位数字之和与各位数字之积，用空格分隔。",
+          "snippet": "输入：1234\n输出：10 24",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int n;\n    cin >> n;\n    // 用 / 和 % 拆出四位数字\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "1234\n"
+            },
+            {
+              "in": "9999\n"
+            },
+            {
+              "in": "1000\n"
+            },
+            {
+              "in": "7070\n"
+            },
+            {
+              "in": "5555\n"
             }
           ]
         }
@@ -260,6 +329,33 @@ window.OJ_DATA = {
               "in": "85\n"
             }
           ]
+        },
+        {
+          "id": "w4-a1",
+          "type": "code",
+          "adv": true,
+          "title": "三个数的最大值",
+          "points": 30,
+          "desc": "输入三个整数 a、b、c（−1000 ≤ 各数 ≤ 1000），输出其中最大的一个。",
+          "snippet": "输入：3 9 2\n输出：9",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int a, b, c;\n    cin >> a >> b >> c;\n    // 用 if / else 比较，不用数组\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "3 9 2\n"
+            },
+            {
+              "in": "-5 -2 -9\n"
+            },
+            {
+              "in": "7 7 3\n"
+            },
+            {
+              "in": "1 2 3\n"
+            },
+            {
+              "in": "0 0 0\n"
+            }
+          ]
         }
       ]
     },
@@ -325,6 +421,33 @@ window.OJ_DATA = {
             },
             {
               "in": "2400\n"
+            }
+          ]
+        },
+        {
+          "id": "w5-a1",
+          "type": "code",
+          "adv": true,
+          "title": "月份天数",
+          "points": 30,
+          "desc": "输入月份 m（1 ≤ m ≤ 12），输出这个月的天数。二月按 28 天算，大月 31 天，小月 30 天。",
+          "snippet": "输入：7\n输出：31",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int m;\n    cin >> m;\n    // 用 else if 串起各种情况\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "7\n"
+            },
+            {
+              "in": "2\n"
+            },
+            {
+              "in": "4\n"
+            },
+            {
+              "in": "12\n"
+            },
+            {
+              "in": "11\n"
             }
           ]
         }
@@ -395,6 +518,30 @@ window.OJ_DATA = {
               "in": "0\n"
             }
           ]
+        },
+        {
+          "id": "w6-a1",
+          "type": "code",
+          "adv": true,
+          "title": "阶乘之和",
+          "points": 30,
+          "desc": "输入整数 n（1 ≤ n ≤ 10），输出 1! + 2! + … + n! 的和。",
+          "snippet": "输入：3\n输出：9   （1!+2!+3! = 1+2+6）",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int n, s = 0, f = 1;\n    cin >> n;\n    // 提示：不必每次重新算阶乘，f *= i 即可滚动得到 i!\n\n    cout << s << endl;\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "3\n"
+            },
+            {
+              "in": "1\n"
+            },
+            {
+              "in": "5\n"
+            },
+            {
+              "in": "10\n"
+            }
+          ]
         }
       ]
     },
@@ -461,6 +608,33 @@ window.OJ_DATA = {
             },
             {
               "in": "0\n"
+            }
+          ]
+        },
+        {
+          "id": "w7-a1",
+          "type": "code",
+          "adv": true,
+          "title": "回文数",
+          "points": 30,
+          "desc": "输入一个正整数 n（1 ≤ n ≤ 99999），如果把它倒过来读还是同一个数（如 12321），输出 `yes`，否则输出 `no`。",
+          "snippet": "输入：12321\n输出：yes",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int n;\n    cin >> n;\n    // 用 while 把 n 倒过来，再和原数比较\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "12321\n"
+            },
+            {
+              "in": "123\n"
+            },
+            {
+              "in": "7\n"
+            },
+            {
+              "in": "1221\n"
+            },
+            {
+              "in": "10\n"
             }
           ]
         }
@@ -564,6 +738,21 @@ window.OJ_DATA = {
               "in": "0\n"
             }
           ]
+        },
+        {
+          "id": "w8-a1",
+          "type": "code",
+          "adv": true,
+          "title": "水仙花数",
+          "points": 30,
+          "desc": "输出 100~999 中所有的水仙花数（三位数，且等于它各位数字的立方和），每行一个。本题没有输入。",
+          "snippet": "输出（共 4 行）\n153\n370\n371\n407",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    // 枚举 100~999，拆出三位数字检验\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": ""
+            }
+          ]
         }
       ]
     },
@@ -624,6 +813,30 @@ window.OJ_DATA = {
             },
             {
               "in": "1\n"
+            }
+          ]
+        },
+        {
+          "id": "w9-a1",
+          "type": "code",
+          "adv": true,
+          "title": "空心三角形",
+          "points": 30,
+          "desc": "输入整数 n（2 ≤ n ≤ 15），输出 n 行的空心直角三角形：第 1 行只有 1 个 `*`，最后一行是 n 个 `*`，中间每行只在两端有 `*`。",
+          "snippet": "输入：5\n输出：\n*\n**\n* *\n*  *\n*****",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int n;\n    cin >> n;\n    // 第 i 行：i==1 或 i==n 时全星号，否则只输出首尾\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "5\n"
+            },
+            {
+              "in": "3\n"
+            },
+            {
+              "in": "2\n"
+            },
+            {
+              "in": "8\n"
             }
           ]
         }
@@ -688,6 +901,33 @@ window.OJ_DATA = {
             },
             {
               "in": "4\n0 0 0 0\n"
+            }
+          ]
+        },
+        {
+          "id": "w10-a1",
+          "type": "code",
+          "adv": true,
+          "title": "第二大值",
+          "points": 30,
+          "desc": "输入 n（2 ≤ n ≤ 100）和 n 个整数，输出其中「严格第二大」的数，即去掉所有最大值之后剩下的最大值。若所有数都相同，输出 `no`。",
+          "snippet": "输入：5\n3 9 2 7 6\n输出：7",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int n, a[100];\n    cin >> n;\n    for (int i = 0; i < n; i++) cin >> a[i];\n    // 先找最大值，再在剩下的数里找最大\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "5\n3 9 2 7 6\n"
+            },
+            {
+              "in": "4\n9 9 9 9\n"
+            },
+            {
+              "in": "3\n5 5 2\n"
+            },
+            {
+              "in": "2\n-1 -5\n"
+            },
+            {
+              "in": "6\n1 2 3 4 5 6\n"
             }
           ]
         }
@@ -755,6 +995,33 @@ window.OJ_DATA = {
               "in": "4\n9 8 7 6\n"
             }
           ]
+        },
+        {
+          "id": "w11-a1",
+          "type": "code",
+          "adv": true,
+          "title": "众数",
+          "points": 30,
+          "desc": "输入 n（1 ≤ n ≤ 100）和 n 个整数（每个数在 1~100 之间），输出出现次数最多的数；如果有多个并列，输出最小的那个。",
+          "snippet": "输入：6\n2 3 2 3 1 3\n输出：3",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int n, cnt[101] = {0};\n    cin >> n;\n    for (int i = 0; i < n; i++) { int x; cin >> x; cnt[x]++; }\n    // 从小到大扫一遍，次数更多的才更新\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "6\n2 3 2 3 1 3\n"
+            },
+            {
+              "in": "4\n5 4 5 4\n"
+            },
+            {
+              "in": "1\n7\n"
+            },
+            {
+              "in": "5\n1 2 2 1 1\n"
+            },
+            {
+              "in": "3\n10 10 10\n"
+            }
+          ]
         }
       ]
     },
@@ -817,6 +1084,33 @@ window.OJ_DATA = {
             },
             {
               "in": "Q\n"
+            }
+          ]
+        },
+        {
+          "id": "w12-a1",
+          "type": "code",
+          "adv": true,
+          "title": "凯撒加密",
+          "points": 30,
+          "desc": "输入一个大写字母和一个偏移量 k（0 ≤ k ≤ 25），输出它加密后的大写字母：字母沿 A→B→…→Z 循环后移 k 位，Z 后面回到 A。",
+          "snippet": "输入：Z 1\n输出：A",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    char c;\n    int k;\n    cin >> c >> k;\n    // 提示：c - 'A' 是它在字母表中的位置（0~25）\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "A 3\n"
+            },
+            {
+              "in": "Z 1\n"
+            },
+            {
+              "in": "X 5\n"
+            },
+            {
+              "in": "M 0\n"
+            },
+            {
+              "in": "Q 25\n"
             }
           ]
         }
@@ -890,6 +1184,30 @@ window.OJ_DATA = {
               "in": "100\n"
             }
           ]
+        },
+        {
+          "id": "w13-a1",
+          "type": "code",
+          "adv": true,
+          "title": "完数",
+          "points": 30,
+          "desc": "输入整数 n（2 ≤ n ≤ 1000），从小到大输出 1~n 中所有的完数（完数 = 除自身外所有因数之和等于自身，如 6 = 1+2+3），每行一个；一个都没有输出 `no`。",
+          "snippet": "输入：30\n输出：\n6\n28",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int n;\n    cin >> n;\n    // 枚举每个数，累加它小于自身的因数\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "30\n"
+            },
+            {
+              "in": "5\n"
+            },
+            {
+              "in": "500\n"
+            },
+            {
+              "in": "1000\n"
+            }
+          ]
         }
       ]
     },
@@ -956,6 +1274,33 @@ window.OJ_DATA = {
             },
             {
               "in": "10\n"
+            }
+          ]
+        },
+        {
+          "id": "w14-a1",
+          "type": "code",
+          "adv": true,
+          "title": "递归斐波那契",
+          "points": 30,
+          "desc": "斐波那契数列 F1 = F2 = 1，Fn = F(n−1) + F(n−2)。输入 n（1 ≤ n ≤ 15），必须写递归函数 `int fib(int n)` 求 Fn 并输出。",
+          "snippet": "输入：10\n输出：55",
+          "starter": "#include <iostream>\nusing namespace std;\nint fib(int n){\n    // 递归出口 + 递归式\n\n}\nint main(){\n    int n;\n    cin >> n;\n    cout << fib(n) << endl;\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "1\n"
+            },
+            {
+              "in": "2\n"
+            },
+            {
+              "in": "6\n"
+            },
+            {
+              "in": "10\n"
+            },
+            {
+              "in": "15\n"
             }
           ]
         }
@@ -1042,6 +1387,30 @@ window.OJ_DATA = {
             },
             {
               "in": "3 20\n"
+            }
+          ]
+        },
+        {
+          "id": "w15-a1",
+          "type": "code",
+          "adv": true,
+          "title": "百钱买百鸡",
+          "points": 30,
+          "desc": "公鸡 5 元一只，母鸡 3 元一只，小鸡 1 元三只。输入钱数 n（要求恰好也买 n 只鸡），输出第一个满足条件的解：公鸡数、母鸡数、小鸡数（空格分隔，小鸡数必须是 3 的倍数）；无解输出 `no`。",
+          "snippet": "输入：100\n输出：0 25 75",
+          "starter": "#include <iostream>\nusing namespace std;\nint main(){\n    int n;\n    cin >> n;\n    // 枚举公鸡和母鸡的只数，小鸡数 = n − 公鸡 − 母鸡\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "100\n"
+            },
+            {
+              "in": "30\n"
+            },
+            {
+              "in": "13\n"
+            },
+            {
+              "in": "200\n"
             }
           ]
         }
@@ -1179,6 +1548,30 @@ window.OJ_DATA = {
             },
             {
               "in": "100\n"
+            }
+          ]
+        },
+        {
+          "id": "w16-a1",
+          "type": "code",
+          "adv": true,
+          "title": "成绩统计",
+          "points": 30,
+          "desc": "输入 n（1 ≤ n ≤ 100）和 n 个整数成绩（0~100），输出最高分、最低分、平均分（保留 2 位小数），空格分隔。",
+          "snippet": "输入：3\n80 90 100\n输出：100 80 90.00",
+          "starter": "#include <iostream>\n#include <iomanip>\nusing namespace std;\nint main(){\n    int n, a[100];\n    cin >> n;\n    for (int i = 0; i < n; i++) cin >> a[i];\n    // 一轮循环同时求最大、最小、总和\n\n    return 0;\n}",
+          "tests": [
+            {
+              "in": "3\n80 90 100\n"
+            },
+            {
+              "in": "4\n1 2 3 4\n"
+            },
+            {
+              "in": "1\n60\n"
+            },
+            {
+              "in": "5\n0 100 50 75 25\n"
             }
           ]
         }

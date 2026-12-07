@@ -78,8 +78,10 @@
   function unlockCheck(weekId) {
     if (!Store.settings.sequentialUnlock || weekId <= 1) return true;
     var prev = weekById(weekId - 1);
-    var got = prev.problems.reduce(function (a, p) { return a + scoreOf(p.id); }, 0);
-    var max = prev.problems.reduce(function (a, p) { return a + p.points; }, 0);
+    // 解锁只看基础任务，进阶题不拦人
+    var basic = prev.problems.filter(function (p) { return !p.adv; });
+    var got = basic.reduce(function (a, p) { return a + scoreOf(p.id); }, 0);
+    var max = basic.reduce(function (a, p) { return a + p.points; }, 0);
     return got >= max * 0.6;
   }
 
@@ -125,18 +127,13 @@
   }
   function renderIdentity() {
     var existing = Store.data.students;
-    var classField = rosterClasses.length
-      ? '<label>班级<select name="klassNo" required><option value="">选择班级</option>' +
-        rosterClasses.map(function (c) { return '<option value="' + c + '">初一(' + c + ')班</option>'; }).join('') + '</select></label>'
-      : '<label>班级 / 学号<input name="klass" required maxlength="20" placeholder="初一(3)班 12号"></label>';
-    var noField = rosterClasses.length
-      ? '<label>学号<input name="no" type="number" required min="1" max="60" placeholder="12" autocomplete="off"></label>' : '';
     modal.innerHTML = '<div class="modal-card identity-card">' +
       '<div class="identity-head"><div class="logo-mark">OJ</div><h1>' + esc(Store.settings.siteTitle) + '</h1></div>' +
       '<div class="identity-body">' +
       '<form id="identity-form">' +
       '<label>姓名<input name="name" required maxlength="20" placeholder="张小明" autocomplete="off"></label>' +
-      classField + noField +
+      '<label>班级<input name="klassNo" type="number" required min="1" max="99" placeholder="18" autocomplete="off"></label>' +
+      '<label>学号<input name="no" type="number" required min="1" max="99" placeholder="30" autocomplete="off"></label>' +
       '<button class="btn primary big" type="submit">进入</button></form>' +
       (teacherUnlocked && existing.length ? switchChips(existing) : '') +
       '</div></div>';
@@ -163,23 +160,38 @@
   }
 
   /* ---------- 首页 ---------- */
+  // 周卡片统计：进度只看基础任务，进阶单独计数
+  function weekBasicStats(w, sub) {
+    var done = 0, total = 0, score = 0, max = 0, aDone = 0, aTotal = 0;
+    w.problems.forEach(function (p) {
+      var r = sub[p.id];
+      if (p.adv) { aTotal++; if (r && (r.bestScore || r.score || 0) >= p.points) aDone++; return; }
+      total++; max += p.points;
+      if (r) {
+        score += r.bestScore || r.score || 0;
+        if ((r.bestScore || r.score || 0) >= p.points) done++;
+      }
+    });
+    return { done: done, total: total, score: score, max: max, aDone: aDone, aTotal: aTotal };
+  }
   function renderHome() {
     var pg = Store.progress(Store.current());
+    var sub = Store.current().submissions;
     var cards = allWeeks.map(function (w) {
-      var p = pg.byWeek[w.id - 1];
+      var p = weekBasicStats(w, sub);
       var pct = p.max ? Math.round(p.score / p.max * 100) : 0;
       var locked = !unlockCheck(w.id);
       return '<a class="week-card ' + (pct === 100 ? 'done' : '') + ' ' + (locked ? 'locked' : '') + ' ' + (w.exam ? 'exam' : '') + '" ' +
         (locked ? 'data-act="locked"' : 'href="#/week/' + w.id + '"') + '>' +
         '<div class="wc-head"><span class="wc-no">W' + String(w.id).padStart(2, '0') + '</span>' +
-        (w.exam ? '<span class="tag exam-tag">测评</span>' : '') + (pct === 100 ? '<span class="tag ok-tag">完成</span>' : '') + '</div>' +
+        (w.exam ? '<span class="tag exam-tag">测评</span>' : '') + (pct === 100 ? '<span class="tag ok-tag">基础完成</span>' : '') + '</div>' +
         '<h3>' + esc(w.title) + '</h3><p class="wc-topic">' + esc(w.topic) + '</p>' +
         '<div class="wc-bar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="wc-foot"><span>' + p.done + '/' + p.total + ' 题</span><span>' + p.score + '/' + p.max + ' 分</span></div>' +
+        '<div class="wc-foot"><span>基础 ' + p.done + '/' + p.total + (p.aTotal ? ' · 进阶 ' + p.aDone + '/' + p.aTotal : '') + '</span><span>' + p.score + '/' + p.max + ' 分</span></div>' +
         (locked ? '<div class="wc-lock">未解锁</div>' : '') + '</a>';
     }).join('');
     var body = '<section class="hero"><div class="hero-txt"><h1>16 周课程</h1>' +
-      '<div class="hero-actions"><a class="btn primary" href="#/week/' + Math.min(16, pg.byWeek.findIndex(function (w) { return w.score < w.max; }) + 1 || 1) + '">继续学习</a>' +
+      '<div class="hero-actions"><a class="btn primary" href="#/week/' + Math.min(16, allWeeks.findIndex(function (w) { var p = weekBasicStats(w, sub); return p.done < p.total; }) + 1 || 1) + '">继续学习</a>' +
       '<a class="btn ghost" href="#/progress">成绩</a></div></div>' +
       '<div class="hero-stats"><div><b>' + pg.solved + '</b><span>通过题数</span></div><div><b>' + pg.score + '</b><span>累计得分</span></div>' +
       '<div><b>' + Math.round(pg.score / pg.max * 100) + '%</b><span>学期进度</span></div></div></section>' +
@@ -193,23 +205,28 @@
     var w = weekById(id);
     if (!w) return shell('home', '<div class="empty"><a href="#/home">返回</a></div>');
     var sub = Store.current().submissions;
-    var rows = w.problems.map(function (p, i) {
+    function probRow(p, i) {
       var r = sub[p.id], solved = isSolved(p.id);
       return '<a class="prob-row" href="#/problem/' + p.id + '">' +
         '<span class="pr-no">' + String(i + 1).padStart(2, '0') + '</span>' +
         '<span class="pr-status ' + (solved ? 'ok' : (r ? 'try' : '')) + '">' + (solved ? '✓' : (r ? '·' : '')) + '</span>' +
         '<span class="pr-main"><b>' + esc(p.title) + '</b></span>' +
         '<span class="tag">' + typeName(p.type) + '</span>' +
+        (p.adv ? '<span class="tag adv-tag">进阶</span>' : '') +
         '<span class="pr-score">' + (r ? (r.bestScore || r.score) : 0) + '/' + p.points + '</span></a>';
-    }).join('');
+    }
+    var basics = w.problems.filter(function (p) { return !p.adv; });
+    var advs = w.problems.filter(function (p) { return p.adv; });
     var body = '<div class="crumb"><a href="#/home">课程</a> / 第 ' + w.id + ' 周</div>' +
       '<section class="week-head"><div><span class="tag big-tag">' + (w.exam ? '阶段测评' : 'W' + String(w.id).padStart(2, '0')) + '</span>' +
       '<h1>' + esc(w.title) + '</h1><p class="muted">' + esc(w.topic) + '</p></div>' +
       '<a class="btn ghost" href="#/week/' + (w.id > 1 ? w.id - 1 : 1) + '">上一周</a>' +
       '<a class="btn ghost" href="#/week/' + (w.id < 16 ? w.id + 1 : 16) + '">下一周</a></section>' +
       '<section class="knowledge"><h2>知识点</h2><ul>' + w.knowledge.map(function (k) { return '<li>' + mdInline(k) + '</li>'; }).join('') + '</ul></section>' +
-      '<section class="section"><div class="section-head"><h2>本周题目</h2><span class="muted">' + w.problems.length + ' 题 · ' + w.problems.reduce(function (a, p) { return a + p.points; }, 0) + ' 分</span></div>' +
-      '<div class="prob-list">' + rows + '</div></section>';
+      '<section class="section"><div class="section-head"><h2>基础任务</h2><span class="muted">' + basics.length + ' 题 · ' + basics.reduce(function (a, p) { return a + p.points; }, 0) + ' 分</span></div>' +
+      '<div class="prob-list">' + basics.map(probRow).join('') + '</div></section>' +
+      (advs.length ? '<section class="section"><div class="section-head"><h2>进阶挑战</h2><span class="muted">' + advs.length + ' 题 · ' + advs.reduce(function (a, p) { return a + p.points; }, 0) + ' 分</span></div>' +
+      '<div class="prob-list">' + advs.map(probRow).join('') + '</div></section>' : '');
     return shell('home', body);
   }
 
@@ -267,7 +284,7 @@
     var r = rec(p.id);
     var left = '<div class="crumb"><a href="#/home">课程</a> / <a href="#/week/' + p.week + '">第 ' + p.week + ' 周</a> / ' + esc(p.title) + '</div>' +
       '<div class="problem-card"><div class="pc-head"><span class="tag">' + typeName(p.type) + '</span>' +
-      '<span class="tag">' + p.points + ' 分</span>' + (isSolved(p.id) ? '<span class="tag ok-tag">已通过</span>' : (r ? '<span class="tag warn-tag">' + r.tries + ' 次</span>' : '')) + '</div>' +
+      (p.adv ? '<span class="tag adv-tag">进阶</span>' : '') + '<span class="tag">' + p.points + ' 分</span>' + (isSolved(p.id) ? '<span class="tag ok-tag">已通过</span>' : (r ? '<span class="tag warn-tag">' + r.tries + ' 次</span>' : '')) + '</div>' +
       '<h1>' + esc(p.title) + '</h1><div class="pc-desc">' + mdInline(p.desc) + '</div>' +
       (p.snippet ? '<pre class="code-block">' + hl(p.snippet) + '</pre>' : '') +
       (p.type === 'code' ? '<div class="tips">不支持 <code>string</code> / <code>vector</code> / <code>max()</code> / <code>min()</code></div>' : '') +
@@ -589,17 +606,14 @@
       var fd = new FormData(f), name = String(fd.get('name') || '').trim();
       if (!name) return;
       var klass, no;
-      if (rosterClasses.length) {
-        // 实名校验：姓名 + 班级 + 学号 必须同时匹配名单
-        var cNo = parseInt(fd.get('klassNo'), 10);
-        no = parseInt(fd.get('no'), 10);
+      var cNo = parseInt(fd.get('klassNo'), 10);
+      no = parseInt(fd.get('no'), 10);
+      if (!cNo) return;
+      if (rosterClasses.indexOf(cNo) !== -1) {
+        // 名单已导入的班级：姓名 + 学号 必须匹配名单
         if (!rosterFind(name, cNo, no)) { toast('名单中查无此人，请核对姓名、班级、学号', 'warn'); return; }
-        klass = '初一(' + cNo + ')班 ' + no + '号';
-      } else {
-        klass = String(fd.get('klass') || '').trim();
-        if (!klass) return;
-        no = null;
       }
+      klass = '初一(' + cNo + ')班 ' + no + '号';
       Store.ensureStudent(name, klass, no); render(); toast('欢迎，' + name, 'ok');
       restoreMine(name, klass); flushPending();
     } else if (f.id === 'teacher-login') {
