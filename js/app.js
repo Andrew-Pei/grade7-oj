@@ -92,7 +92,7 @@
       '<label>姓名<input name="name" required maxlength="20" placeholder="张小明" autocomplete="off"></label>' +
       '<label>班级 / 学号<input name="klass" required maxlength="20" placeholder="初一(3)班 12号"></label>' +
       '<button class="btn primary big" type="submit">进入</button></form>' +
-      (existing.length ? '<div class="identity-existing"><div class="muted small">切换身份</div><div class="chip-row">' +
+      (teacherUnlocked && existing.length ? '<div class="identity-existing"><div class="muted small">切换身份</div><div class="chip-row">' +
         existing.map(function (s) { return '<button class="chip" data-act="switch" data-id="' + esc(s.id) + '">' + esc(s.name) + ' · ' + esc(s.klass) + '</button>'; }).join('') + '</div></div>' : '') +
       '</div></div>';
     modal.classList.add('show');
@@ -109,7 +109,9 @@
         return '<a href="#/' + n[0] + '" class="' + (active === n[0] ? 'active' : '') + '">' + n[1] + '</a>';
       }).join('') + '</nav>' +
       '<div class="topbar-right"><span class="score-pill" title="累计得分">' + pg.score + ' / ' + pg.max + '</span>' +
-      '<button class="user-btn" data-act="identity" title="切换身份">' + esc(s.name) + ' · ' + esc(s.klass) + '</button></div>' +
+      (teacherUnlocked
+        ? '<button class="user-btn" data-act="identity" title="切换身份">' + esc(s.name) + ' · ' + esc(s.klass) + '</button>'
+        : '<span class="user-btn user-static">' + esc(s.name) + ' · ' + esc(s.klass) + '</span>') + '</div>' +
       '</div></header><main class="main">' + body + '</main>' +
       '<footer class="footer">' + DATA.meta.totalProblems + ' 题 / ' + DATA.meta.totalPoints + ' 分</footer>';
   }
@@ -565,8 +567,8 @@
     var t = e.target.closest('[data-act]');
     if (!t) return;
     var act = t.dataset.act;
-    if (act === 'identity') { Store.data.currentId = null; Store.save(); render(); }
-    else if (act === 'switch') { Store.switchStudent(t.dataset.id); render(); }
+    if (act === 'identity') { if (!teacherUnlocked) return; Store.data.currentId = null; Store.save(); render(); }
+    else if (act === 'switch') { if (!teacherUnlocked) return; Store.switchStudent(t.dataset.id); render(); }
     else if (act === 'locked') { toast('上一周达 60% 解锁', 'warn'); }
     else if (act === 'submit') { await doSubmit(t.dataset.pid); }
     else if (act === 'reset-code') {
