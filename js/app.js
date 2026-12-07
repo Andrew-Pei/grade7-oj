@@ -402,15 +402,17 @@
     return shell('progress', body);
   }
 
-  /* ---------- 排行榜 ---------- */
+  /* ---------- 排行榜（只看本班） ---------- */
   function renderBoard() {
-    var rows = Store.leaderboard();
+    var me = Store.current();
+    var myCn = me ? Store.classNo(me.klass) : null;
+    var rows = Store.leaderboard().filter(function (r) { return r.cn === myCn; });
     var body = '<div class="crumb"><a href="#/home">课程</a> / 排行榜</div>' +
-      '<h1 class="page-title">排行榜</h1>' +
+      '<h1 class="page-title">本班排行</h1>' +
       '<div class="table-wrap"><table class="table"><thead><tr><th>名次</th><th>姓名</th><th>班级</th><th>通过</th><th>得分</th><th>最近</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r, i) {
         return '<tr><td class="rank">' + (i + 1) + '</td><td><b>' + esc(r.name) + '</b>' + (r.id === Store.data.currentId ? '<span class="tag">我</span>' : '') + '</td>' +
-          '<td>' + esc(r.klass) + '</td><td>' + r.solved + '</td><td><b>' + r.score + '</b></td><td class="muted small">' + (r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : '—') + '</td></tr>';
+          '<td>' + esc(Store.classLabel(r.klass)) + '</td><td>' + r.solved + '</td><td><b>' + r.score + '</b></td><td class="muted small">' + (r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : '—') + '</td></tr>';
       }).join('') : '<tr><td colspan="6" class="empty">暂无成绩</td></tr>') +
       '</tbody></table></div>';
     return shell('board', body);
