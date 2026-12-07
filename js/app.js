@@ -140,7 +140,8 @@
       '<div class="topbar-right"><span class="score-pill" title="累计得分">' + pg.score + ' / ' + pg.max + '</span>' +
       (teacherUnlocked
         ? '<button class="user-btn" data-act="identity" title="切换身份">' + esc(s.name) + ' · ' + esc(s.klass) + '</button>'
-        : '<button class="user-btn" data-act="logout" title="退出登录">' + esc(s.name) + ' · ' + esc(s.klass) + '<span class="exit-tag">退出</span></button>') + '</div>' +
+        : '<span class="user-btn user-static">' + esc(s.name) + ' · ' + esc(s.klass) + '</span>' +
+          '<button class="exit-btn" data-act="logout" title="退出登录">退出</button>') + '</div>' +
       '</div></header><main class="main">' + body + '</main>' +
       '<footer class="footer">' + DATA.meta.totalProblems + ' 题 / ' + DATA.meta.totalPoints + ' 分</footer>';
   }
@@ -597,7 +598,11 @@
     if (!t) return;
     var act = t.dataset.act;
     if (act === 'identity') { if (!teacherUnlocked) return; Store.data.currentId = null; Store.save(); render(); }
-    else if (act === 'logout') { Store.data.currentId = null; Store.save(); render(); }
+    else if (act === 'logout') {
+      if (confirm('退出登录？本机成绩会保留，下次用相同姓名班级进入即可继续。')) {
+        Store.data.currentId = null; Store.save(); render();
+      }
+    }
     else if (act === 'switch') { if (!teacherUnlocked) return; Store.switchStudent(t.dataset.id); render(); }
     else if (act === 'locked') { toast('上一周达 60% 解锁', 'warn'); }
     else if (act === 'submit') { await doSubmit(t.dataset.pid); }
