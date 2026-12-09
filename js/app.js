@@ -258,6 +258,12 @@
   }
 
   /* ---------- 答题页 ---------- */
+  function sampleInput(p) {
+    var s = String(p.snippet || '');
+    var m = s.match(/输入[：:]\s*([\s\S]*?)\s*\n\s*输出[：:]/);
+    return m ? m[1].trim() : '';
+  }
+
   function answerArea(p) {
     var r = rec(p.id);
     var saved = r ? (r.lastAnswer !== undefined ? r.lastAnswer : '') : '';
@@ -306,7 +312,7 @@
       '<div class="self-run-box" id="self-run-box" hidden>' +
       '<div class="srt-head"><b>自测</b>' +
       '<button class="mini-btn" data-act="close-run">收起</button></div>' +
-      '<label class="field-label">输入</label><textarea id="run-input" rows="2" placeholder="3 5"></textarea>' +
+      '<label class="field-label">输入' + (sampleInput(p) ? '（示例：' + esc(sampleInput(p).replace(/\n/g, ' ')) + '）' : '') + '</label><textarea id="run-input" rows="2" placeholder="' + esc(sampleInput(p) || '按题目要求输入') + '"></textarea>' +
       '<div class="srt-actions"><button class="btn small primary" data-act="do-run">运行</button></div>' +
       '<div id="run-output" class="run-output"></div></div>' +
       '</div>';
