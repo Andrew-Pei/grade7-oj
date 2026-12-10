@@ -45,6 +45,8 @@
     Object.keys(d.settings).forEach(function (k) {
       if (data.settings[k] === undefined) data.settings[k] = d.settings[k];
     });
+    // 站点标题等展示配置跟随线上 data.js，避免老浏览器 localStorage 里的旧标题一直覆盖新值
+    data.settings.siteTitle = meta.title;
     if (!Array.isArray(data.students)) data.students = [];
     if (!Array.isArray(data.pending)) data.pending = [];
     if (!data.machineId) { data.machineId = uid().slice(1, 6); }
