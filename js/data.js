@@ -1,7 +1,7 @@
 /* 由 tools/build.js 自动生成，请勿直接编辑；改题请改 tools/bank.source.js 后重新构建 */
 window.OJ_DATA = {
   "meta": {
-    "title": "初一信息科技 OJ",
+    "title": "信息科技 OJ",
     "school": "重庆八中",
     "teacherPassword": "c0f2e71f",
     "version": 1,
