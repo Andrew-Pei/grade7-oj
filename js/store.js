@@ -183,22 +183,19 @@
     var weeks = window.OJ_DATA.weeks;
     var all = weeks.flatMap(function (w) { return w.problems; });
     var sub = student ? student.submissions : {};
-    var solved = 0, score = 0, tried = 0, completion = 0;
+    var solved = 0, score = 0, tried = 0;
     all.forEach(function (p) {
       var r = sub[p.id];
       if (r) {
         tried++;
         score += r.bestScore || r.score || 0;
-        if ((r.bestScore || r.score || 0) >= p.points) {
-          solved++;
-          // 完成度权重：基础题 1 分，进阶题 2 分（仅用于排序，不显示）
-          completion += p.adv ? 2 : 1;
-        }
+        if ((r.bestScore || r.score || 0) >= p.points) solved++;
       }
     });
     var byWeek = weeks.map(function (w) {
       var ps = w.problems, ws = 0, wmax = 0, wdone = 0;
       var bscore = 0, bmax = 0, bdone = 0, btotal = 0;
+      var adone = 0, atotal = 0;
       ps.forEach(function (p) {
         wmax += p.points;
         var r = sub[p.id];
@@ -208,10 +205,20 @@
         if (!p.adv) {
           btotal++; bmax += p.points; bscore += sc;
           if (sc >= p.points) bdone++;
+        } else {
+          atotal++;
+          if (sc >= p.points) adone++;
         }
       });
       return { week: w.id, title: w.title, exam: !!w.exam, score: ws, max: wmax, done: wdone, total: ps.length,
-        basicScore: bscore, basicMax: bmax, basicDone: bdone, basicTotal: btotal };
+        basicScore: bscore, basicMax: bmax, basicDone: bdone, basicTotal: btotal,
+        advDone: adone, advTotal: atotal };
+    });
+    // 完成度：某周基础任务全部完成记 1 分，某周进阶任务全部完成记 2 分（仅用于排序，不显示）
+    var completion = 0;
+    byWeek.forEach(function (w) {
+      if (w.basicTotal > 0 && w.basicDone === w.basicTotal) completion += 1;
+      if (w.advTotal > 0 && w.advDone === w.advTotal) completion += 2;
     });
     return {
       solved: solved, tried: tried, score: score, completion: completion,

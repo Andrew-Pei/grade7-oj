@@ -518,7 +518,7 @@
       '<button class="btn small" data-act="cloud-refresh">刷新</button>' +
       '<input type="file" id="import-file" accept=".csv,text/csv" multiple hidden></div></div>' +
       '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th>' + th('no', '学号') +
-      th('completion', '完成度', '点击按完成度排序：基础题完成记1，进阶题完成记2；黑=全完成，灰=基础完成，浅灰=部分，空=未做，E=测评').replace('class="sortable', 'class="week-th sortable') +
+      th('completion', '完成度', '点击按完成度排序：某周基础任务全完成记1，某周进阶任务全完成记2；黑=全完成，灰=基础完成，浅灰=部分，空=未做，E=测评').replace('class="sortable', 'class="week-th sortable') +
       '<th>最近提交</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
         var cells = (r.byWeek || []).map(function (w) {
