@@ -517,8 +517,8 @@
       '<button class="btn small" data-act="import-detail" title="可一次选择多个 CSV">导入合并</button>' +
       '<button class="btn small" data-act="cloud-refresh">刷新</button>' +
       '<input type="file" id="import-file" accept=".csv,text/csv" multiple hidden></div></div>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th>' + th('no', '学号') + th('score', '得分') + '<th>最近提交</th>' +
-      '<th class="week-th" title="每周任务：黑=全部完成，灰=基础完成（进阶未完），浅灰=部分，空=未做，E=测评">逐周完成</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th>' + th('no', '学号') + th('score', '得分') +
+      '<th class="week-th" title="每周任务：黑=全部完成，灰=基础完成（进阶未完），浅灰=部分，空=未做，E=测评">逐周完成</th><th>最近提交</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
         var cells = (r.byWeek || []).map(function (w) {
           var basicAll = w.basicMax > 0 && w.basicScore >= w.basicMax;
@@ -528,8 +528,8 @@
           return '<span class="wk ' + cls + '" title="' + tip + '">' + (w.exam ? 'E' : w.week) + '</span>';
         }).join('');
         return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(Store.classLabel(r.klass)) + '</td><td>' + (r.no === null || r.no === undefined ? '—' : r.no) + '</td><td><b>' + r.score + '</b></td>' +
-          '<td class="muted small">' + (r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : '—') + '</td>' +
-          '<td><div class="week-cells">' + (cells || '<span class="muted small">—</span>') + '</div></td></tr>';
+          '<td><div class="week-cells">' + (cells || '<span class="muted small">—</span>') + '</div></td>' +
+          '<td class="muted small">' + (r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : '—') + '</td></tr>';
       }).join('') : '<tr><td colspan="6" class="empty">暂无数据</td></tr>') + '</tbody></table></div></section>' +
       '<section class="section"><div class="section-head"><h2>各周完成情况</h2><span class="muted small">做过 / 全对</span></div>' +
       '<div class="stat-list">' + weekStat.map(function (x) {
