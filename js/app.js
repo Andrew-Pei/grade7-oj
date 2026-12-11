@@ -518,11 +518,14 @@
       '<button class="btn small" data-act="cloud-refresh">刷新</button>' +
       '<input type="file" id="import-file" accept=".csv,text/csv" multiple hidden></div></div>' +
       '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th>' + th('no', '学号') + th('score', '得分') + '<th>完成度</th><th>最近提交</th>' +
-      '<th class="week-th" title="每周任务：深=全对，浅=部分，空=未做，E=测评">逐周完成</th></tr></thead><tbody>' +
+      '<th class="week-th" title="每周任务：黑=全部完成，灰=基础完成（进阶未完），浅灰=部分，空=未做，E=测评">逐周完成</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
         var cells = (r.byWeek || []).map(function (w) {
-          var cls = w.score >= w.max && w.max > 0 ? 'wk-full' : (w.score > 0 ? 'wk-part' : 'wk-none');
-          return '<span class="wk ' + cls + '" title="第' + w.week + '周 ' + esc(w.title) + '：' + w.score + '/' + w.max + ' 分' + (w.exam ? '（测评）' : '') + '">' + (w.exam ? 'E' : w.week) + '</span>';
+          var basicAll = w.basicMax > 0 && w.basicScore >= w.basicMax;
+          var cls = w.score >= w.max && w.max > 0 ? 'wk-full' : (basicAll ? 'wk-basic' : (w.score > 0 ? 'wk-part' : 'wk-none'));
+          var tip = '第' + w.week + '周 ' + esc(w.title) + '：' + w.score + '/' + w.max + ' 分' +
+            (w.basicTotal ? '；基础 ' + w.basicDone + '/' + w.basicTotal + (basicAll ? '（已完成）' : '') : '') + (w.exam ? '（测评）' : '');
+          return '<span class="wk ' + cls + '" title="' + tip + '">' + (w.exam ? 'E' : w.week) + '</span>';
         }).join('');
         return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(Store.classLabel(r.klass)) + '</td><td>' + (r.no === null || r.no === undefined ? '—' : r.no) + '</td><td><b>' + r.score + '</b></td>' +
           '<td><div class="mini-bar"><i style="width:' + Math.round(r.score / r.max * 100) + '%"></i></div></td>' +

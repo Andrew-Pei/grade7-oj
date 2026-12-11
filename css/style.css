@@ -230,6 +230,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .week-cells{display:flex;gap:2px;flex-wrap:nowrap}
 .wk{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;font-size:9.5px;font-family:Consolas,monospace;border:1px solid var(--line);border-radius:2px;color:var(--muted);flex-shrink:0;cursor:help}
 .wk-full{background:var(--ink);border-color:var(--ink);color:#fff}
+.wk-basic{background:#8a8a8a;border-color:#8a8a8a;color:#fff}
 .wk-part{background:var(--soft);border-color:var(--line-2);color:var(--ink)}
 .wk-none{opacity:.45}
 .week-th{min-width:340px}

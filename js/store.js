@@ -194,16 +194,20 @@
     });
     var byWeek = weeks.map(function (w) {
       var ps = w.problems, ws = 0, wmax = 0, wdone = 0;
+      var bscore = 0, bmax = 0, bdone = 0, btotal = 0;
       ps.forEach(function (p) {
         wmax += p.points;
         var r = sub[p.id];
-        if (r) {
-          var sc = r.bestScore || r.score || 0;
-          ws += sc;
-          if (sc >= p.points) wdone++;
+        var sc = r ? (r.bestScore || r.score || 0) : 0;
+        ws += sc;
+        if (sc >= p.points) wdone++;
+        if (!p.adv) {
+          btotal++; bmax += p.points; bscore += sc;
+          if (sc >= p.points) bdone++;
         }
       });
-      return { week: w.id, title: w.title, exam: !!w.exam, score: ws, max: wmax, done: wdone, total: ps.length };
+      return { week: w.id, title: w.title, exam: !!w.exam, score: ws, max: wmax, done: wdone, total: ps.length,
+        basicScore: bscore, basicMax: bmax, basicDone: bdone, basicTotal: btotal };
     });
     return {
       solved: solved, tried: tried, score: score,
