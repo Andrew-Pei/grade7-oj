@@ -244,8 +244,6 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .table th.sortable:hover{color:var(--ink)}
 .table th.sortable.on{color:var(--ink);font-weight:600}
 .rank{font-size:13px;font-weight:600;width:56px;font-variant-numeric:tabular-nums}
-.mini-bar{width:100px;height:3px;background:var(--line);overflow:hidden}
-.mini-bar i{display:block;height:100%;background:var(--ink)}
 
 /* 教师端 */
 .login-card{max-width:380px;margin:30px auto;border:1px solid var(--line);border-radius:var(--radius);padding:26px}
