@@ -11,7 +11,7 @@
   var teacherMode = false;          // 教师账号登录：无学生身份，只进教师端
   var switchClassFilter = '';
   var teacherClassFilter = '';
-  var teacherSort = { key: 'score', dir: 'desc' };
+  var teacherSort = { key: 'completion', dir: 'desc' };
   var TEACHER_LOGIN = { name: 'admin', c: 0, k: 0 };
   var TEST_LOGIN = { name: '测试', c: 0, k: 0 };
   var Cloud = window.OJCloud;
@@ -458,7 +458,7 @@
     });
     if (teacherClassFilter !== '' && !classGroups[teacherClassFilter]) teacherClassFilter = '';
     if (teacherClassFilter !== '') rows = classGroups[teacherClassFilter];
-    // 排序：学号（先按班号再按学号）或得分
+    // 排序：学号（先按班号再按学号）或完成度（基础题1分+进阶题2分，权重不显示）
     var dirMul = teacherSort.dir === 'asc' ? 1 : -1;
     rows = rows.slice().sort(function (a, b) {
       if (teacherSort.key === 'no') {
@@ -469,7 +469,7 @@
         var nb = b.no === null || b.no === undefined ? 9999 : b.no;
         return dirMul * (ga.localeCompare(gb, 'zh') || ca - cb || na - nb) || a.name.localeCompare(b.name, 'zh');
       }
-      return dirMul * ((a.score || 0) - (b.score || 0)) || (b.solved || 0) - (a.solved || 0) || a.name.localeCompare(b.name, 'zh');
+      return dirMul * ((a.completion || 0) - (b.completion || 0)) || (b.solved || 0) - (a.solved || 0) || a.name.localeCompare(b.name, 'zh');
     });
     // 为每个学生附加逐周完成情况（W01–W16）
     var stuById = {};
@@ -482,9 +482,9 @@
     var allTotal = allRows.length;
     var avg = total ? Math.round(rows.reduce(function (a, r) { return a + r.score; }, 0) / total) : 0;
     var arrow = teacherSort.dir === 'asc' ? ' ↑' : ' ↓';
-    function th(key, label) {
+    function th(key, label, tip) {
       var on = teacherSort.key === key;
-      return '<th data-act="tsort" data-key="' + key + '" class="sortable' + (on ? ' on' : '') + '" title="' + (key === 'no' ? '按班级、学号排序' : '点击排序') + '">' + label + (on ? arrow : '') + '</th>';
+      return '<th data-act="tsort" data-key="' + key + '" class="sortable' + (on ? ' on' : '') + '" title="' + (tip || (key === 'no' ? '按班级、学号排序' : '点击排序')) + '">' + label + (on ? arrow : '') + '</th>';
     }
     var statIds = {};
     rows.forEach(function (r) { statIds[r.id] = true; });
@@ -517,8 +517,9 @@
       '<button class="btn small" data-act="import-detail" title="可一次选择多个 CSV">导入合并</button>' +
       '<button class="btn small" data-act="cloud-refresh">刷新</button>' +
       '<input type="file" id="import-file" accept=".csv,text/csv" multiple hidden></div></div>' +
-      '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th>' + th('no', '学号') + th('score', '得分') +
-      '<th class="week-th" title="每周任务：黑=全部完成，灰=基础完成（进阶未完），浅灰=部分，空=未做，E=测评">逐周完成</th><th>最近提交</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>班级</th>' + th('no', '学号') +
+      th('completion', '完成度', '点击按完成度排序：基础题完成记1，进阶题完成记2；黑=全完成，灰=基础完成，浅灰=部分，空=未做，E=测评').replace('class="sortable', 'class="week-th sortable') +
+      '<th>最近提交</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
         var cells = (r.byWeek || []).map(function (w) {
           var basicAll = w.basicMax > 0 && w.basicScore >= w.basicMax;
@@ -527,10 +528,10 @@
             (w.basicTotal ? '；基础 ' + w.basicDone + '/' + w.basicTotal + (basicAll ? '（已完成）' : '') : '') + (w.exam ? '（测评）' : '');
           return '<span class="wk ' + cls + '" title="' + tip + '">' + (w.exam ? 'E' : w.week) + '</span>';
         }).join('');
-        return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(Store.classLabel(r.klass)) + '</td><td>' + (r.no === null || r.no === undefined ? '—' : r.no) + '</td><td><b>' + r.score + '</b></td>' +
+        return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(Store.classLabel(r.klass)) + '</td><td>' + (r.no === null || r.no === undefined ? '—' : r.no) + '</td>' +
           '<td><div class="week-cells">' + (cells || '<span class="muted small">—</span>') + '</div></td>' +
           '<td class="muted small">' + (r.lastAt ? new Date(r.lastAt).toLocaleString('zh-CN') : '—') + '</td></tr>';
-      }).join('') : '<tr><td colspan="6" class="empty">暂无数据</td></tr>') + '</tbody></table></div></section>' +
+      }).join('') : '<tr><td colspan="5" class="empty">暂无数据</td></tr>') + '</tbody></table></div></section>' +
       '<section class="section"><div class="section-head"><h2>各周完成情况</h2><span class="muted small">做过 / 全对</span></div>' +
       '<div class="stat-list">' + weekStat.map(function (x) {
         return '<div class="stat-row"><span class="sr-name">W' + String(x.w.id).padStart(2, '0') + ' ' + esc(x.w.title) + (x.w.exam ? ' <span class="tag exam-tag">测评</span>' : '') + '</span>' +

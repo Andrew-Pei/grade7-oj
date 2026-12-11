@@ -183,13 +183,17 @@
     var weeks = window.OJ_DATA.weeks;
     var all = weeks.flatMap(function (w) { return w.problems; });
     var sub = student ? student.submissions : {};
-    var solved = 0, score = 0, tried = 0;
+    var solved = 0, score = 0, tried = 0, completion = 0;
     all.forEach(function (p) {
       var r = sub[p.id];
       if (r) {
         tried++;
         score += r.bestScore || r.score || 0;
-        if ((r.bestScore || r.score || 0) >= p.points) solved++;
+        if ((r.bestScore || r.score || 0) >= p.points) {
+          solved++;
+          // 完成度权重：基础题 1 分，进阶题 2 分（仅用于排序，不显示）
+          completion += p.adv ? 2 : 1;
+        }
       }
     });
     var byWeek = weeks.map(function (w) {
@@ -210,7 +214,7 @@
         basicScore: bscore, basicMax: bmax, basicDone: bdone, basicTotal: btotal };
     });
     return {
-      solved: solved, tried: tried, score: score,
+      solved: solved, tried: tried, score: score, completion: completion,
       max: meta.totalPoints || all.reduce(function (a, p) { return a + p.points; }, 0),
       total: all.length, byWeek: byWeek
     };
@@ -221,12 +225,12 @@
       var p = progress(s);
       return {
         id: s.id, name: s.name, klass: s.klass, no: studentNo(s),
-        solved: p.solved, score: p.score, max: p.max,
+        solved: p.solved, score: p.score, completion: p.completion, max: p.max,
         grade: gradeOf(s.klass), cn: classNo(s.klass),
         rate: p.tried ? Math.round(p.solved / p.tried * 100) : 0,
         lastAt: Math.max.apply(null, [0].concat(Object.keys(s.submissions).map(function (k) { return s.submissions[k].lastAt || 0; })))
       };
-    }).sort(function (a, b) { return b.score - a.score || b.solved - a.solved || a.name.localeCompare(b.name, 'zh'); });
+    }).sort(function (a, b) { return b.completion - a.completion || b.solved - a.solved || a.name.localeCompare(b.name, 'zh'); });
   }
 
   /* CSV 工具 */
